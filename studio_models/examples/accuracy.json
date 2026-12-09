@@ -91,17 +91,36 @@
     4.0,
     4.0
   ],
+  "sparse_download_257_cells": {
+    "ok": true,
+    "time_ms": 8,
+    "step": 8,
+    "samples": {
+      "receivers[1].q": 6.0,
+      "receivers[72].q": 4.0,
+      "receivers[255].q": 8.0
+    },
+    "events": {
+      "sources": 2,
+      "receivers": 6
+    },
+    "download_bytes": 40,
+    "compute_s": 0.004842400085180998,
+    "download_s": 0.0036114000249654055,
+    "stage": null,
+    "stage_index": -1
+  },
   "original": {
     "max_abs_gpu_vs_reference": 1.7763568394002505e-15,
     "open": {
       "ok": true,
-      "cache_key": "5d71fb4e6f1805494009849cf8fff4637bbb11c7c7694f34c137c0971afd80be",
+      "cache_key": "f4bc57e0ccc9a102a01cc68cd552cf70eb0219fd435936ccae732d7c05000aef",
       "engine_version": "5.5.0",
       "architecture": "sm_86",
       "device": "NVIDIA GeForce RTX 3070",
-      "compile_s": 0.36891460011247545,
-      "load_s": 0.023890600074082613,
-      "cache_hit": true,
+      "compile_s": 29.48405540001113,
+      "load_s": 0.1251168999588117,
+      "cache_hit": false,
       "time_ms": 0.0,
       "step": 0,
       "samples": {
@@ -118,6 +137,7 @@
         "contacts": 0,
         "glia": 0
       },
+      "download_bytes": 80,
       "stage": null,
       "stage_index": -1
     },
@@ -139,8 +159,9 @@
         "contacts": 20,
         "glia": 0
       },
-      "compute_s": 0.01973319996614009,
-      "download_s": 0.0004491000436246395,
+      "download_bytes": 80,
+      "compute_s": 0.008819199982099235,
+      "download_s": 0.0009156001033261418,
       "stage": null,
       "stage_index": -1
     },
@@ -150,13 +171,13 @@
     "max_abs_gpu_vs_reference": 3.552713678800501e-15,
     "open": {
       "ok": true,
-      "cache_key": "901d341592c2c65ada40217309e9c01c211acee9f4b486854894536aaf10d697",
+      "cache_key": "6c19b92c22228e312ada6caeeb007d3ca81c18d08210c0cb52008665940f3b60",
       "engine_version": "5.5.0",
       "architecture": "sm_86",
       "device": "NVIDIA GeForce RTX 3070",
-      "compile_s": 0.44466519996058196,
-      "load_s": 0.023767099948599935,
-      "cache_hit": true,
+      "compile_s": 26.588345099939033,
+      "load_s": 0.03584929998032749,
+      "cache_hit": false,
       "time_ms": 0.0,
       "step": 0,
       "samples": {
@@ -173,6 +194,7 @@
         "contacts": 0,
         "glia": 0
       },
+      "download_bytes": 80,
       "stage": null,
       "stage_index": -1
     },
@@ -194,8 +216,9 @@
         "contacts": 20,
         "glia": 0
       },
-      "compute_s": 0.02040779998060316,
-      "download_s": 0.0003400000277906656,
+      "download_bytes": 80,
+      "compute_s": 0.013793300022371113,
+      "download_s": 0.0017945000436156988,
       "stage": null,
       "stage_index": -1
     },
@@ -228,6 +251,6 @@
     ],
     "admissible_max_abs_error_fp64": 1e-09,
     "admissible_max_abs_error_fp32": 0.001,
-    "application_engine_sha256": "bcb8499a5791aa0cf834e99074233c09d2fd8dbde9c42094c3d272a07143484a"
+    "application_engine_sha256": "039160d7048983d35a4411c84e58dda9d4ea342d07ed5de9ffe686ac9d6c969e"
   }
 }

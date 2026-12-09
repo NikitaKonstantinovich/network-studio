@@ -18,6 +18,26 @@ def unique_keys(pairs):
         result[key] = value
     return result
 
+def cuda_ordinals():
+    # nvidia-smi enumerates physical adapters. CUDA_VISIBLE_DEVICES and driver
+    # ordering can change visible ordinals; compare PCI addresses before loading.
+    import ctypes
+    driver = ctypes.WinDLL("nvcuda") if os.name == "nt" else ctypes.CDLL("libcuda.so.1")
+    def checked(result):
+        if result:
+            raise RuntimeError(f"CUDA driver returned error {result}")
+    checked(driver.cuInit(0))
+    count = ctypes.c_int()
+    checked(driver.cuDeviceGetCount(ctypes.byref(count)))
+    ordinals = {}
+    for ordinal in range(count.value):
+        device = ctypes.c_int()
+        checked(driver.cuDeviceGet(ctypes.byref(device), ordinal))
+        bus = ctypes.create_string_buffer(64)
+        checked(driver.cuDeviceGetPCIBusId(bus, len(bus), device))
+        ordinals[bus.value.decode("ascii").lower().lstrip("0")] = ordinal
+    return ordinals
+
 def capabilities():
     state = devices()
     toolkit = os.environ.get("CUDA_PATH")
@@ -29,7 +49,19 @@ def capabilities():
     except (TypeError, OSError, subprocess.SubprocessError):
         state["error"] = (state["error"] + " CUDA toolkit nvcc --list-gpu-code unavailable.").strip()
     state["toolkit_architectures"] = arches
+    mapped = {}
+    if state["devices"]:
+        try:
+            visible = cuda_ordinals()
+            rows = subprocess.check_output(["nvidia-smi", "--query-gpu=index,pci.bus_id",
+                                            "--format=csv,noheader"], text=True, timeout=10)
+            for row in rows.splitlines():
+                i, bus = row.split(",")
+                mapped[int(i)] = visible.get(bus.strip().lower().lstrip("0"))
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            state["error"] += " Cannot map physical PCI devices to CUDA ordinals: " + str(exc)
     for device in state["devices"]:
+        device["cuda_ordinal"] = mapped.get(device["id"])
         device["toolkit_compatible"] = device["architecture"] in arches
     return state
 
@@ -46,6 +78,9 @@ def validate_backend(net, backend, device):
     chosen = next((d for d in state["devices"] if d["id"] == device), None)
     if chosen is None:
         raise ValueError(f"CUDA device {device} is unavailable. {state['error']}")
+    if chosen["cuda_ordinal"] != device:
+        raise ValueError(f"Physical GPU {device} has CUDA ordinal {chosen['cuda_ordinal']}; this mapping is unsupported. "
+                         "Run with matching NVIDIA and CUDA PCI order. " + state["error"])
     if not chosen["toolkit_compatible"]:
         raise ValueError(f"nvcc cannot target {chosen['architecture']} on {chosen['name']}. {state['error']}")
     try:

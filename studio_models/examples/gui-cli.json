@@ -1,0 +1,62 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070 · sm_86 · 8192 MiB",
+  "edited_rhs": "(2 * trace - ca) / tauCa",
+  "observations": 1201,
+  "last": {
+    "ok": true,
+    "time_ms": 120.0,
+    "step": 1200,
+    "samples": {
+      "preCells[0].v": 10.006803090331669,
+      "postCells[0].v": 0.46713058377030736,
+      "contacts[0].g": 0.06222718820614449,
+      "contacts[0].w": 0.47532322815979033,
+      "glia[0].trace": 0.2759217442797082,
+      "glia[0].ca": 0.4539983587587157
+    },
+    "events": {
+      "preCells": 6,
+      "postCells": 5,
+      "contacts": 20,
+      "glia": 0
+    },
+    "download_bytes": 80,
+    "compute_s": 0.0005620999727398157,
+    "download_s": 0.0015696999616920948,
+    "stage": null,
+    "stage_index": -1
+  },
+  "config_sha256": "2c1323fd5dbc6d06e6c55d7d448af24136b29405de85a0719fe1e10d7b8a8431",
+  "method": "euler",
+  "seed": 42,
+  "precision": "float64",
+  "application": "ca2ba13402b152ba847462a23b245fde2ae87e49",
+  "engine_version": "5.5.0",
+  "maze": {
+    "0": {
+      "paired_successes": 0,
+      "off": {
+        "trials": 2,
+        "success": 0,
+        "timeouts": 2,
+        "success_percent": 0.0,
+        "median_successful_steps": null,
+        "median_on_common_successes": null
+      },
+      "on": {
+        "trials": 2,
+        "success": 0,
+        "timeouts": 2,
+        "success_percent": 0.0,
+        "median_successful_steps": null,
+        "median_on_common_successes": null
+      }
+    }
+  },
+  "maze_mode": "paper-ode",
+  "maze_windows": 48,
+  "maze_inputs_sha256": "70ff7518e70bb6fe1598c44805b444773a90ff580043e12cee558fdfa232fcba",
+  "cancelled_cold_build_then_retried": true,
+  "gui_cli_traces_equal": true,
+  "gui_cli_routes_equal": true
+}

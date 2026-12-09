@@ -302,6 +302,11 @@ def main(argv=None):
         if args.seed is not None and args.seed!=manifest["seed"]: raise ValueError("--seed differs from saved inputs")
         cfg["seed"] = manifest["seed"]
     validate(cfg)
+    if __package__:
+        from .app import describe_run
+    else:
+        from app import describe_run
+    describe_run(cfg["backend"],args.device,"float64 / float32 lookup",cfg["mode"],1.)
     if args.validate:
         print(json.dumps({"valid":True,"mode":cfg["mode"],"astrocyte":astro_name(cfg,True),"source":source_name(cfg)}))
         return 0

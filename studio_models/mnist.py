@@ -59,6 +59,11 @@ def main(argv=None):
             else:
                 from digits.feedback import Feedback
             Feedback(config["astro_model"])
+        if __package__:
+            from .app import describe_run
+        else:
+            from app import describe_run
+        describe_run(config["backend"],config.get("device",0),"float64","exponential LIF/trace + jumps",1.)
         if a.validate:
             if config["backend"] == "genn":
                 from pygenn import cuda_backend

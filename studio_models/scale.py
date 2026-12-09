@@ -233,4 +233,6 @@ if __name__ == "__main__":
     config = json.loads(args.config.read_text(encoding="utf-8-sig"))
     if args.steps is not None:
         config["steps"] = args.steps
+    from app import describe_run
+    describe_run("genn",args.device,"float64","exponential LIF/trace + Euler Ca",config["dt_ms"])
     run(config, args.output, args.device)

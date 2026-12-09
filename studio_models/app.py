@@ -112,6 +112,28 @@ class Worker:
         self.log.close()
 
 
+def describe_run(backend, device, precision, method, dt, inventory=None):
+    if inventory is None:
+        probe = Worker()
+        try:
+            inventory = probe.request("devices")
+        finally:
+            probe.stop()
+    cards = {item["id"]: item["name"] for item in inventory["devices"]}
+    selected = "CPU" if backend in ("reference","cpu") else cards.get(device, f"unavailable GPU {device}")
+    if backend in ("cuda","genn"):
+        gpu = next((item for item in inventory["devices"] if item["id"]==device),None)
+        if gpu is None:
+            raise ValueError(f"CUDA device {device} is unavailable. {inventory.get('error','')}")
+        if gpu.get("cuda_ordinal") != device:
+            raise ValueError(f"CUDA device order differs from physical GPU order for {selected}.")
+        if not gpu.get("toolkit_compatible"):
+            raise ValueError(f"CUDA Toolkit does not target {selected} ({gpu['architecture']}).")
+    available = ", ".join(f"{i} {name}" for i,name in cards.items()) or "none"
+    print(f"CUDA devices [{available}] | {backend} / {selected} | {precision} | {method} | dt={dt:g} ms",
+          file=sys.stderr, flush=True)
+
+
 def reserve_output(path):
     path = Path(path)
     path.mkdir(parents=True, exist_ok=True)
@@ -293,7 +315,8 @@ def main():
             backend = args.backend or config.get("backend", "reference")
             if backend not in ("reference", "genn"):
                 raise ValueError("Для уравнений выберите reference или genn.")
-            print(f"{backend} · {config.get('precision','float64')} · {config.get('method','euler')} · dt {config['dt_ms']} ms · device {args.device}", flush=True)
+            describe_run(backend,args.device,config.get("precision","float64"),config.get("method","euler"),
+                         config["dt_ms"],worker.request("devices"))
             run = ModelRun(worker, config, backend, args.device, args.output or "author_result",
                            args.sample_steps, None if checkpoint is None else checkpoint["state"])
             limit = run.target if args.stop_step is None else args.stop_step
