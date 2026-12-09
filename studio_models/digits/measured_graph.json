@@ -1,0 +1,220 @@
+{
+  "hardware": "NVIDIA GeForce RTX 3070, sm_86, driver 576.80; Windows, CUDA 12.6.85, PyGeNN 5.5.0",
+  "gpu_shared_with_other_jobs": true,
+  "prototype_mnist_fixture": [
+    {
+      "outputs": 225,
+      "updates": "dense_reference",
+      "presentations": 24,
+      "steps": 251,
+      "captured_nodes": 1004,
+      "capture_seconds": 0.009668400045484304,
+      "median_present_ms": {
+        "python": 161.68450005352497,
+        "native": 155.90469999006018,
+        "graph": 16.626850003376603
+      },
+      "median_synchronized_step_ms": {
+        "python": 156.23225003946573,
+        "native": 151.71115001430735,
+        "graph": 11.961700045503676
+      },
+      "max_errors_vs_independent_stock": {
+        "w": 0.0,
+        "theta": 0.0,
+        "counts": 0.0
+      }
+    },
+    {
+      "outputs": 400,
+      "updates": "dense_reference",
+      "presentations": 24,
+      "steps": 251,
+      "captured_nodes": 1004,
+      "capture_seconds": 0.005032800021581352,
+      "median_present_ms": {
+        "python": 147.064299962949,
+        "native": 145.04695002688095,
+        "graph": 19.639200007077307
+      },
+      "median_synchronized_step_ms": {
+        "python": 141.92349999211729,
+        "native": 138.66920000873506,
+        "graph": 13.466849981341511
+      },
+      "max_errors_vs_independent_stock": {
+        "w": 0.0,
+        "theta": 0.0,
+        "counts": 0.0
+      }
+    },
+    {
+      "outputs": 225,
+      "updates": "spike_events",
+      "presentations": 24,
+      "steps": 251,
+      "captured_nodes": 1004,
+      "capture_seconds": 0.00651610002387315,
+      "median_present_ms": {
+        "python": 139.36645002104342,
+        "native": 142.93595001799986,
+        "graph": 17.870749928988516
+      },
+      "median_synchronized_step_ms": {
+        "python": 135.55389997782186,
+        "native": 137.90545001393184,
+        "graph": 13.546399946790189
+      },
+      "max_errors_vs_independent_stock": {
+        "w": 0.0,
+        "theta": 0.0,
+        "counts": 0.0
+      }
+    }
+  ],
+  "method": "The prototype alternated Python per-step calls, a C++ loop and one graph launch using the same generated per-thread-stream runner. Median times exclude the first two images. Production comparisons run separate graph and stock GeNN runners sequentially; times include host transfers and exclude host normalization.",
+  "production_full_idx": [
+    {
+      "outputs": 225,
+      "bins": 250,
+      "steps_per_image": 251,
+      "train_per_stage": 128,
+      "eval_per_stage": 16,
+      "dataset": "full IDX",
+      "stages": [
+        "healthy",
+        "stdp",
+        "astdp"
+      ],
+      "stages_include_frozen_inference": true,
+      "presentations_per_path": 432,
+      "incorrect_presentations": [],
+      "checked": [
+        "raw weights",
+        "normalized weights",
+        "theta",
+        "spike counts"
+      ],
+      "comparison": "bitwise equality of SHA-256 over every full array, after every image",
+      "graph": {
+        "info": {
+          "backend": "genn",
+          "engine": "pygenn 5.5.0",
+          "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+          "precision": "float64",
+          "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+          "cache_key": "014f0a231db71e6a57",
+          "weight_updates": "dense_reference",
+          "cuda_graph": {
+            "abi": "mnist-251-ptds-v1",
+            "signature": "2d6346cc2fa063bc690513525b48ca81229a55547afe3870772be301d7e106a4",
+            "runner_sha256": "169c258f5fda8fc808888d5525acb56e690e76edeeb598907ded562ab9ba9230",
+            "enabled": true,
+            "nodes": 1004,
+            "capture_s": 0.008164400001987815
+          },
+          "cache_hit": false,
+          "build_or_cache_check_s": 56.80220050003845,
+          "load_s": 0.027412199997343123
+        },
+        "reallocations": 6,
+        "median_present_ms": 14.607350050937384,
+        "all_present_seconds": 6.593659000238404
+      },
+      "stock": {
+        "info": {
+          "backend": "genn",
+          "engine": "pygenn 5.5.0",
+          "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+          "precision": "float64",
+          "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+          "cache_key": "014f0a231db71e6a57",
+          "weight_updates": "dense_reference",
+          "cuda_graph": {
+            "enabled": false,
+            "reason": "disabled"
+          },
+          "cache_hit": true,
+          "build_or_cache_check_s": 0.2891400000080466,
+          "load_s": 0.046610900084488094
+        },
+        "reallocations": 6,
+        "median_present_ms": 186.1103499541059,
+        "all_present_seconds": 77.40004209801555
+      }
+    },
+    {
+      "outputs": 400,
+      "bins": 250,
+      "steps_per_image": 251,
+      "train_per_stage": 128,
+      "eval_per_stage": 16,
+      "dataset": "full IDX",
+      "stages": [
+        "healthy",
+        "stdp",
+        "astdp"
+      ],
+      "stages_include_frozen_inference": true,
+      "presentations_per_path": 432,
+      "incorrect_presentations": [],
+      "checked": [
+        "raw weights",
+        "normalized weights",
+        "theta",
+        "spike counts"
+      ],
+      "comparison": "bitwise equality of SHA-256 over every full array, after every image",
+      "graph": {
+        "info": {
+          "backend": "genn",
+          "engine": "pygenn 5.5.0",
+          "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+          "precision": "float64",
+          "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+          "cache_key": "e49e65d0dc484a707e",
+          "weight_updates": "dense_reference",
+          "cuda_graph": {
+            "abi": "mnist-251-ptds-v1",
+            "signature": "3df89c5651502382439b5879bfee4d510f7890110801a554aba31203879beca4",
+            "runner_sha256": "a42c602e1ddc15180cb8b81882a65095d8b84773065436e4d2e49002d85fa432",
+            "enabled": true,
+            "nodes": 1004,
+            "capture_s": 0.005221699946559966
+          },
+          "cache_hit": false,
+          "build_or_cache_check_s": 35.86710839997977,
+          "load_s": 0.03629590000491589
+        },
+        "reallocations": 6,
+        "median_present_ms": 18.802849983330816,
+        "all_present_seconds": 8.103069699835032
+      },
+      "stock": {
+        "info": {
+          "backend": "genn",
+          "engine": "pygenn 5.5.0",
+          "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+          "precision": "float64",
+          "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+          "cache_key": "e49e65d0dc484a707e",
+          "weight_updates": "dense_reference",
+          "cuda_graph": {
+            "enabled": false,
+            "reason": "disabled"
+          },
+          "cache_hit": true,
+          "build_or_cache_check_s": 0.20420390006620437,
+          "load_s": 0.049704300006851554
+        },
+        "reallocations": 6,
+        "median_present_ms": 179.24785002833232,
+        "all_present_seconds": 73.09176189964637
+      }
+    }
+  ],
+  "injected_failure_checks": {
+    "sidecar_compilation": "fallback to stock, 251 steps on a silent raster, zero output spikes",
+    "graph_capture": "fallback to stock, 251 steps on a silent raster, zero output spikes"
+  }
+}

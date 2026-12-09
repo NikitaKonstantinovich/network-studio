@@ -1,0 +1,110 @@
+{
+  "225": {
+    "images": 3456,
+    "obs_original": {
+      "training_images": 3456,
+      "evaluation_images": 0,
+      "input_spikes": 10794609,
+      "output_spikes": 104531
+    },
+    "obs_graph": {
+      "training_images": 3456,
+      "evaluation_images": 0,
+      "input_spikes": 10794609,
+      "output_spikes": 104531
+    },
+    "max_abs_weight_difference": 0.0,
+    "max_abs_threshold_difference": 0.0,
+    "original_engine": {
+      "backend": "genn",
+      "engine": "pygenn 5.5.0",
+      "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+      "precision": "float64",
+      "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+      "cache_key": "903e1bb4617760d78a",
+      "weight_updates": "dense_reference"
+    },
+    "accelerated_engine": {
+      "backend": "genn",
+      "engine": "pygenn 5.5.0",
+      "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+      "precision": "float64",
+      "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+      "cache_key": "014f0a231db71e6a57",
+      "weight_updates": "dense_reference",
+      "cuda_graph": {
+        "abi": "mnist-251-ptds-v1",
+        "signature": "2d6346cc2fa063bc690513525b48ca81229a55547afe3870772be301d7e106a4",
+        "runner_sha256": "a23252e42abaa5981afb0c00d6743231a5740f0bce880b3b0e480f6423146027",
+        "enabled": true,
+        "nodes": 1004
+      },
+      "evaluation": {
+        "engine": "PyGeNN frozen image batch",
+        "batch_size": 64,
+        "precision": "float64",
+        "dt_ms": 1,
+        "cache_key": "386183c88ba5416a3274699d5e7814cb1216ac44952187ee84c9cd7c77859b86"
+      }
+    },
+    "same_inputs": true,
+    "original_config": "52444dc92aaa1e4a64be11c4b5bfa9f9cbf45c4c892e5591d7f4a7b139b3e122",
+    "accelerated_config": "52444dc92aaa1e4a64be11c4b5bfa9f9cbf45c4c892e5591d7f4a7b139b3e122",
+    "original_impl": "bc7d738fc1aee8a8b4673f5040b72d55aba16989d00560fa9f31813aec2bab4d",
+    "accelerated_impl": "c868b47111b8802a6b3fb2cabad5964acf34c469a2840591e588d9b76dad7ca6"
+  },
+  "400": {
+    "images": 3584,
+    "obs_original": {
+      "training_images": 3584,
+      "evaluation_images": 0,
+      "input_spikes": 11208071,
+      "output_spikes": 116260
+    },
+    "obs_graph": {
+      "training_images": 3584,
+      "evaluation_images": 0,
+      "input_spikes": 11208071,
+      "output_spikes": 116260
+    },
+    "max_abs_weight_difference": 0.0,
+    "max_abs_threshold_difference": 0.0,
+    "original_engine": {
+      "backend": "genn",
+      "engine": "pygenn 5.5.0",
+      "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+      "precision": "float64",
+      "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+      "cache_key": "a5054f111079f995f9",
+      "weight_updates": "dense_reference"
+    },
+    "accelerated_engine": {
+      "backend": "genn",
+      "engine": "pygenn 5.5.0",
+      "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+      "precision": "float64",
+      "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+      "cache_key": "e49e65d0dc484a707e",
+      "weight_updates": "dense_reference",
+      "cuda_graph": {
+        "abi": "mnist-251-ptds-v1",
+        "signature": "3df89c5651502382439b5879bfee4d510f7890110801a554aba31203879beca4",
+        "runner_sha256": "b5865faade16b6240045307a3d2258e2d9923ae3ddc16aab439297535bea4bc3",
+        "enabled": true,
+        "nodes": 1004
+      },
+      "evaluation": {
+        "engine": "PyGeNN frozen image batch",
+        "batch_size": 64,
+        "precision": "float64",
+        "dt_ms": 1,
+        "cache_key": "2da22b4f26b7fa23720affa44c0b9405dfeb55c5f4bb4818a76bea33109fbb33"
+      }
+    },
+    "same_inputs": true,
+    "original_config": "a534ef86077c0cf5e08c5069c5df7b7e9ccb3cd8c5da36ad176f08c1e00af915",
+    "accelerated_config": "a534ef86077c0cf5e08c5069c5df7b7e9ccb3cd8c5da36ad176f08c1e00af915",
+    "original_impl": "bc7d738fc1aee8a8b4673f5040b72d55aba16989d00560fa9f31813aec2bab4d",
+    "accelerated_impl": "c868b47111b8802a6b3fb2cabad5964acf34c469a2840591e588d9b76dad7ca6"
+  }
+}
