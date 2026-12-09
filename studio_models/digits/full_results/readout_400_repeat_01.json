@@ -1,0 +1,616 @@
+{
+  "outputs": 400,
+  "repeat": 1,
+  "snapshot_sources": {
+    "config.json": "a534ef86077c0cf5e08c5069c5df7b7e9ccb3cd8c5da36ad176f08c1e00af915",
+    "inputs.npz": "def2a31e686c1d558d2b69d15f1f9e69266b0ddf1b320ce8093f3fbd917bd45e",
+    "baseline.npz": "cc0dea1de1fc44998d770565e55ac5d9e89d925f34186a57b87094c0968291f8",
+    "repeat_01\\mask.npz": "248149f4cecc98373e78245e8c247567bfae0a31a2169e6bd86913643a411105"
+  },
+  "sample_method": "First 20 test presentations for each true digit, sorted back into the saved order",
+  "num_reference_test_images": 10000,
+  "num_cpu_test_images": 200,
+  "bins": 250,
+  "seed": 1203,
+  "peak_hz": 128,
+  "raster_seed_source": "inputs.npz:test_seeds",
+  "rng": "numpy PCG64 with exact Bernoulli probability for a nonempty Poisson bin",
+  "raster_storage": "subset NPZ packed_input_rasters[image,tick,byte], first source at low bit (numpy.unpackbits axis=2 bitorder=little)",
+  "test_poisson_spikes_on_cpu_subset": 598091,
+  "test_digit_counts": [
+    980,
+    1135,
+    1032,
+    1010,
+    982,
+    892,
+    958,
+    1028,
+    974,
+    1009
+  ],
+  "class_assignment": {
+    "-1": 0,
+    "0": 65,
+    "1": 32,
+    "2": 42,
+    "3": 41,
+    "4": 28,
+    "5": 32,
+    "6": 41,
+    "7": 32,
+    "8": 47,
+    "9": 40
+  },
+  "theta_min_q1_median_q3_max": [
+    56.93948260982397,
+    68.1314786201504,
+    74.00435978744356,
+    82.09139360321933,
+    124.77094566123534
+  ],
+  "theta_by_assigned_digit": {
+    "0": [
+      60.81942993050719,
+      64.52800827978382,
+      67.65911092438205,
+      69.48831999955283,
+      77.65142392668731
+    ],
+    "1": [
+      101.0410950468856,
+      117.36584031959441,
+      120.8668513885584,
+      122.3232232895935,
+      124.77094566123534
+    ],
+    "2": [
+      60.32370655807683,
+      66.07835903467404,
+      68.4112573919565,
+      71.72945651492626,
+      76.28694097502687
+    ],
+    "3": [
+      58.892754796888795,
+      67.64636417276996,
+      71.5932425103359,
+      75.58163736709446,
+      81.01026091692694
+    ],
+    "4": [
+      63.90199503003915,
+      75.42882375481581,
+      79.79999012847516,
+      82.71557861273764,
+      85.66482938642778
+    ],
+    "5": [
+      60.57034772632269,
+      68.60419852964708,
+      72.78300209498609,
+      77.04631340369653,
+      87.82111370569496
+    ],
+    "6": [
+      63.65884075228624,
+      71.29103244034195,
+      76.21115463601639,
+      82.65265939150062,
+      96.88196424235767
+    ],
+    "7": [
+      73.91893517270134,
+      80.18637056995115,
+      85.86777907386644,
+      89.30966790135415,
+      99.24965634631221
+    ],
+    "8": [
+      56.93948260982397,
+      65.1202956592301,
+      70.52331424089891,
+      74.74760128862849,
+      82.09068558413772
+    ],
+    "9": [
+      62.939064255056316,
+      77.36785048939612,
+      82.22607287833532,
+      88.85579372022579,
+      99.95537478083936
+    ]
+  },
+  "retained_contacts": 62979,
+  "total_input_contacts": 313600,
+  "normalization_scalar_min_q1_median_q3_max": [
+    14.841651832876614,
+    646.9931604843318,
+    234367.5690467817,
+    19724600699.05076,
+    5.880764587082419e+27
+  ],
+  "stages": [
+    {
+      "stage": "healthy",
+      "file_sha256": "7dc62671096e5539fde11c9fc9f4a8d5465a0dd8c1f944b6dc52ab10ae91e214",
+      "accuracy_percent": 91.47,
+      "correct_count": 9147,
+      "fully_silent_images": 0,
+      "unclassified_images": 0,
+      "silent_among_assigned_cells": 0,
+      "any_class_score_ties_among_nonzero_images": 0,
+      "prediction_histogram": {
+        "-1": 0,
+        "0": 1006,
+        "1": 1202,
+        "2": 1026,
+        "3": 956,
+        "4": 862,
+        "5": 947,
+        "6": 937,
+        "7": 971,
+        "8": 990,
+        "9": 1103
+      },
+      "per_digit_correct": [
+        960,
+        1123,
+        973,
+        867,
+        825,
+        818,
+        905,
+        910,
+        861,
+        905
+      ],
+      "total_output_spikes": 153820,
+      "spikes_per_image_min_q1_median_q3_max": [
+        2.0,
+        11.0,
+        13.0,
+        18.0,
+        124.0
+      ],
+      "active_cells_per_image_min_q1_median_q3_max": [
+        1.0,
+        1.0,
+        2.0,
+        4.0,
+        37.0
+      ],
+      "weights": {
+        "sum_incoming_min_q1_median_q3_max": [
+          78.39999999999989,
+          78.4,
+          78.4,
+          78.4,
+          78.40000000000009
+        ],
+        "positive_inputs_per_cell_min_q1_median_q3_max": [
+          721.0,
+          747.0,
+          756.0,
+          763.0,
+          779.0
+        ],
+        "q98": 0.6045684395218076,
+        "contacts_above_q98": 6272,
+        "ones": 0,
+        "positive_weights": 301788,
+        "masked_contact_max": 0.9815046977784854,
+        "max_weight": 0.9815046977784854
+      },
+      "top_10_cells_by_test_spikes": [
+        {
+          "neuron": 83,
+          "assigned_digit": 1,
+          "spikes": 1078,
+          "images_active": 257
+        },
+        {
+          "neuron": 91,
+          "assigned_digit": 3,
+          "spikes": 1012,
+          "images_active": 135
+        },
+        {
+          "neuron": 167,
+          "assigned_digit": 4,
+          "spikes": 995,
+          "images_active": 143
+        },
+        {
+          "neuron": 32,
+          "assigned_digit": 0,
+          "spikes": 970,
+          "images_active": 149
+        },
+        {
+          "neuron": 166,
+          "assigned_digit": 7,
+          "spikes": 970,
+          "images_active": 173
+        },
+        {
+          "neuron": 359,
+          "assigned_digit": 1,
+          "spikes": 939,
+          "images_active": 323
+        },
+        {
+          "neuron": 204,
+          "assigned_digit": 1,
+          "spikes": 937,
+          "images_active": 234
+        },
+        {
+          "neuron": 220,
+          "assigned_digit": 8,
+          "spikes": 927,
+          "images_active": 156
+        },
+        {
+          "neuron": 105,
+          "assigned_digit": 9,
+          "spikes": 926,
+          "images_active": 172
+        },
+        {
+          "neuron": 331,
+          "assigned_digit": 2,
+          "spikes": 924,
+          "images_active": 123
+        }
+      ],
+      "cpu_200": {
+        "accuracy_percent": 92.5,
+        "max_abs_spike_count_error": 0,
+        "prediction_mismatches": 0,
+        "total_spikes": 2986,
+        "silent": 0,
+        "first_spike_bin_among_responding_min_q1_median_q3_max": [
+          11.0,
+          16.0,
+          19.0,
+          23.25,
+          64.0
+        ],
+        "first_simultaneous_spike_count_min_q1_median_q3_max": [
+          1.0,
+          1.0,
+          2.0,
+          3.0,
+          33.0
+        ],
+        "images_with_simultaneous_first_spikes": 103
+      }
+    },
+    {
+      "stage": "damaged",
+      "file_sha256": "843ce3ddec5417cdc309650722be58738b892ad202c640ab4579161d82a91ac5",
+      "accuracy_percent": 62.09,
+      "correct_count": 6209,
+      "fully_silent_images": 485,
+      "unclassified_images": 485,
+      "silent_among_assigned_cells": 485,
+      "any_class_score_ties_among_nonzero_images": 22,
+      "prediction_histogram": {
+        "-1": 485,
+        "0": 815,
+        "1": 874,
+        "2": 1147,
+        "3": 1386,
+        "4": 571,
+        "5": 1088,
+        "6": 1081,
+        "7": 982,
+        "8": 410,
+        "9": 1161
+      },
+      "per_digit_correct": [
+        720,
+        791,
+        822,
+        692,
+        372,
+        488,
+        760,
+        731,
+        293,
+        540
+      ],
+      "total_output_spikes": 20675,
+      "spikes_per_image_min_q1_median_q3_max": [
+        0.0,
+        1.0,
+        2.0,
+        3.0,
+        6.0
+      ],
+      "active_cells_per_image_min_q1_median_q3_max": [
+        0.0,
+        1.0,
+        1.0,
+        1.0,
+        4.0
+      ],
+      "weights": {
+        "sum_incoming_min_q1_median_q3_max": [
+          8.791062904558437,
+          14.172089488762797,
+          15.847884600692282,
+          17.42833529936787,
+          23.712880810115628
+        ],
+        "positive_inputs_per_cell_min_q1_median_q3_max": [
+          118.0,
+          143.0,
+          152.0,
+          160.0,
+          181.0
+        ],
+        "q98": 0.4124761958922807,
+        "contacts_above_q98": 6272,
+        "ones": 0,
+        "positive_weights": 60539,
+        "masked_contact_max": 0.0,
+        "max_weight": 0.9793160206198895
+      },
+      "top_10_cells_by_test_spikes": [
+        {
+          "neuron": 399,
+          "assigned_digit": 3,
+          "spikes": 1962,
+          "images_active": 890
+        },
+        {
+          "neuron": 354,
+          "assigned_digit": 6,
+          "spikes": 1546,
+          "images_active": 582
+        },
+        {
+          "neuron": 307,
+          "assigned_digit": 9,
+          "spikes": 1399,
+          "images_active": 692
+        },
+        {
+          "neuron": 107,
+          "assigned_digit": 5,
+          "spikes": 831,
+          "images_active": 421
+        },
+        {
+          "neuron": 346,
+          "assigned_digit": 5,
+          "spikes": 781,
+          "images_active": 363
+        },
+        {
+          "neuron": 281,
+          "assigned_digit": 2,
+          "spikes": 756,
+          "images_active": 344
+        },
+        {
+          "neuron": 134,
+          "assigned_digit": 7,
+          "spikes": 584,
+          "images_active": 336
+        },
+        {
+          "neuron": 40,
+          "assigned_digit": 5,
+          "spikes": 509,
+          "images_active": 237
+        },
+        {
+          "neuron": 123,
+          "assigned_digit": 7,
+          "spikes": 462,
+          "images_active": 236
+        },
+        {
+          "neuron": 274,
+          "assigned_digit": 9,
+          "spikes": 443,
+          "images_active": 259
+        }
+      ],
+      "cpu_200": {
+        "accuracy_percent": 65.5,
+        "max_abs_spike_count_error": 0,
+        "prediction_mismatches": 0,
+        "total_spikes": 391,
+        "silent": 12,
+        "first_spike_bin_among_responding_min_q1_median_q3_max": [
+          43.0,
+          78.0,
+          104.5,
+          127.5,
+          247.0
+        ],
+        "first_simultaneous_spike_count_min_q1_median_q3_max": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          3.0
+        ],
+        "images_with_simultaneous_first_spikes": 12
+      }
+    },
+    {
+      "stage": "normalized",
+      "file_sha256": "71ca6d0162a612ea8c4ee296b01e333bfaa1262cbf8f71082cb843e1a95414c8",
+      "accuracy_percent": 19.06,
+      "correct_count": 1906,
+      "fully_silent_images": 0,
+      "unclassified_images": 0,
+      "silent_among_assigned_cells": 0,
+      "any_class_score_ties_among_nonzero_images": 3,
+      "prediction_histogram": {
+        "-1": 0,
+        "0": 2893,
+        "1": 0,
+        "2": 2274,
+        "3": 1122,
+        "4": 118,
+        "5": 935,
+        "6": 771,
+        "7": 21,
+        "8": 1692,
+        "9": 174
+      },
+      "per_digit_correct": [
+        555,
+        0,
+        486,
+        184,
+        33,
+        100,
+        317,
+        9,
+        177,
+        45
+      ],
+      "total_output_spikes": 84571,
+      "spikes_per_image_min_q1_median_q3_max": [
+        1.0,
+        7.0,
+        8.0,
+        10.0,
+        28.0
+      ],
+      "active_cells_per_image_min_q1_median_q3_max": [
+        1.0,
+        1.0,
+        1.0,
+        2.0,
+        14.0
+      ],
+      "weights": {
+        "sum_incoming_min_q1_median_q3_max": [
+          78.39999999999992,
+          78.39999999999999,
+          78.39999999999999,
+          78.4,
+          78.40000000000006
+        ],
+        "positive_inputs_per_cell_min_q1_median_q3_max": [
+          118.0,
+          143.0,
+          152.0,
+          160.0,
+          181.0
+        ],
+        "q98": 1.0,
+        "contacts_above_q98": 0,
+        "ones": 30222,
+        "positive_weights": 60539,
+        "masked_contact_max": 0.0,
+        "max_weight": 1.0
+      },
+      "top_10_cells_by_test_spikes": [
+        {
+          "neuron": 353,
+          "assigned_digit": 2,
+          "spikes": 5765,
+          "images_active": 959
+        },
+        {
+          "neuron": 4,
+          "assigned_digit": 0,
+          "spikes": 4414,
+          "images_active": 611
+        },
+        {
+          "neuron": 197,
+          "assigned_digit": 8,
+          "spikes": 4048,
+          "images_active": 740
+        },
+        {
+          "neuron": 325,
+          "assigned_digit": 0,
+          "spikes": 3983,
+          "images_active": 572
+        },
+        {
+          "neuron": 156,
+          "assigned_digit": 2,
+          "spikes": 3885,
+          "images_active": 636
+        },
+        {
+          "neuron": 354,
+          "assigned_digit": 6,
+          "spikes": 3520,
+          "images_active": 524
+        },
+        {
+          "neuron": 218,
+          "assigned_digit": 8,
+          "spikes": 3261,
+          "images_active": 530
+        },
+        {
+          "neuron": 397,
+          "assigned_digit": 0,
+          "spikes": 2999,
+          "images_active": 491
+        },
+        {
+          "neuron": 40,
+          "assigned_digit": 5,
+          "spikes": 2157,
+          "images_active": 407
+        },
+        {
+          "neuron": 7,
+          "assigned_digit": 0,
+          "spikes": 2155,
+          "images_active": 382
+        }
+      ],
+      "cpu_200": {
+        "accuracy_percent": 20.5,
+        "max_abs_spike_count_error": 0,
+        "prediction_mismatches": 0,
+        "total_spikes": 1604,
+        "silent": 0,
+        "first_spike_bin_among_responding_min_q1_median_q3_max": [
+          11.0,
+          20.0,
+          26.0,
+          31.0,
+          87.0
+        ],
+        "first_simultaneous_spike_count_min_q1_median_q3_max": [
+          1.0,
+          1.0,
+          1.0,
+          1.25,
+          6.0
+        ],
+        "images_with_simultaneous_first_spikes": 50
+      }
+    }
+  ],
+  "transitions_damaged_to_normalized": {
+    "changed_prediction": 7846,
+    "correct_to_wrong": 4675,
+    "wrong_to_correct": 372,
+    "correct_both": 1534,
+    "fully_silent_to_active": 485,
+    "active_to_fully_silent": 0,
+    "median_spike_count_change": 6.0,
+    "accuracies_on_both_active_percent": [
+      65.25486074619022,
+      19.726747241198108
+    ]
+  }
+}

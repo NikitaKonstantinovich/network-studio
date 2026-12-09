@@ -1,0 +1,169 @@
+{
+  "outputs": 225,
+  "repeat": 1,
+  "cpu_samples": 200,
+  "source_subset": "readout_225_repeat_01_subset.npz",
+  "experimental_manipulation": "Only the initial post-lesion weight normalization varies. No learning, relabeling or threshold changes. Proportional-only permits weights above 1. Proportional-clip-once allows incoming sums below 78.4.",
+  "modes": {
+    "damaged": {
+      "correct": 80,
+      "accuracy_percent": 40.0,
+      "silent": 80,
+      "total_spikes": 167,
+      "predictions": {
+        "-1": 80,
+        "0": 17,
+        "1": 2,
+        "2": 14,
+        "3": 7,
+        "4": 13,
+        "5": 4,
+        "6": 12,
+        "7": 12,
+        "8": 28,
+        "9": 11
+      },
+      "weights_at_or_above_one": 0,
+      "weights_above_one": 0,
+      "maximum_weight": 0.9871558574200441,
+      "per_neuron_weight_sum_min_q1_median_q3_max": [
+        8.295844365708176,
+        14.16270351322,
+        15.493140884358496,
+        17.13851244304075,
+        20.62038904786287
+      ],
+      "cosine_to_damaged_weight_vector_min_q1_median_q3_max": [
+        0.9999999999999998,
+        0.9999999999999999,
+        1.0,
+        1.0000000000000002,
+        1.0000000000000002
+      ],
+      "discordant_versus_capped_redistributed": {
+        "only_this_correct": 50,
+        "only_capped_redistributed_correct": 13
+      }
+    },
+    "proportional_only": {
+      "correct": 137,
+      "accuracy_percent": 68.5,
+      "silent": 0,
+      "total_spikes": 2161,
+      "predictions": {
+        "-1": 0,
+        "0": 16,
+        "1": 28,
+        "2": 15,
+        "3": 26,
+        "4": 18,
+        "5": 11,
+        "6": 21,
+        "7": 23,
+        "8": 21,
+        "9": 21
+      },
+      "weights_at_or_above_one": 7312,
+      "weights_above_one": 7312,
+      "maximum_weight": 7.365707439053198,
+      "per_neuron_weight_sum_min_q1_median_q3_max": [
+        78.39999999999992,
+        78.39999999999999,
+        78.4,
+        78.40000000000003,
+        78.40000000000008
+      ],
+      "cosine_to_damaged_weight_vector_min_q1_median_q3_max": [
+        0.999999999999999,
+        0.9999999999999998,
+        1.0,
+        1.0000000000000002,
+        1.000000000000001
+      ],
+      "discordant_versus_capped_redistributed": {
+        "only_this_correct": 105,
+        "only_capped_redistributed_correct": 11
+      }
+    },
+    "proportional_clip_once": {
+      "correct": 75,
+      "accuracy_percent": 37.5,
+      "silent": 0,
+      "total_spikes": 1049,
+      "predictions": {
+        "-1": 0,
+        "0": 21,
+        "1": 0,
+        "2": 38,
+        "3": 25,
+        "4": 6,
+        "5": 15,
+        "6": 17,
+        "7": 2,
+        "8": 73,
+        "9": 3
+      },
+      "weights_at_or_above_one": 7312,
+      "weights_above_one": 0,
+      "maximum_weight": 1.0,
+      "per_neuron_weight_sum_min_q1_median_q3_max": [
+        24.86043157786234,
+        39.62112312456145,
+        44.62175184655538,
+        49.05907364363579,
+        59.36553044892688
+      ],
+      "cosine_to_damaged_weight_vector_min_q1_median_q3_max": [
+        0.8238625363791577,
+        0.9316536565329102,
+        0.9460138876308732,
+        0.9614415686570125,
+        0.9822525327870603
+      ],
+      "discordant_versus_capped_redistributed": {
+        "only_this_correct": 41,
+        "only_capped_redistributed_correct": 9
+      }
+    },
+    "capped_redistributed": {
+      "correct": 43,
+      "accuracy_percent": 21.5,
+      "silent": 0,
+      "total_spikes": 1285,
+      "predictions": {
+        "-1": 0,
+        "0": 44,
+        "1": 0,
+        "2": 34,
+        "3": 26,
+        "4": 15,
+        "5": 13,
+        "6": 11,
+        "7": 4,
+        "8": 52,
+        "9": 1
+      },
+      "weights_at_or_above_one": 16924,
+      "weights_above_one": 0,
+      "maximum_weight": 1.0,
+      "per_neuron_weight_sum_min_q1_median_q3_max": [
+        78.39999999999989,
+        78.39999999999998,
+        78.39999999999999,
+        78.4,
+        78.40000000000003
+      ],
+      "cosine_to_damaged_weight_vector_min_q1_median_q3_max": [
+        0.46893575066768783,
+        0.6743588646999809,
+        0.7192384455099989,
+        0.7772653386610717,
+        0.8833787776820531
+      ],
+      "discordant_versus_capped_redistributed": {
+        "only_this_correct": 0,
+        "only_capped_redistributed_correct": 0
+      }
+    }
+  }
+}
