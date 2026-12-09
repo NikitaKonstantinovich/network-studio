@@ -152,6 +152,53 @@ static void simultaneous_tests(const std::filesystem::path& root) {
     for(int j=0;j<2;++j){check(original.plasticity[j].weight==permuted.plasticity[1-j].weight,"edge traversal changed learning");
         check(original.plasticity[j].pre_trace==permuted.plasticity[1-j].pre_trace,"edge traversal changed traces");}
 }
+static void simultaneous_calcium_delivery() {
+    // Measure the uninterrupted Ca and GammaS at a sample boundary. Set the
+    // threshold to that Ca and arrange a real emitted spike to arrive there.
+    auto c=capacitor();
+    c.duration=.020;
+    c.astrocytes.emplace_back();
+    auto& astro=c.astrocytes[0];
+    astro.ip3=.8;
+    astro.threshold=1;
+    astro.sic=0;
+    c.parameters[na::O_P]=0;
+    auto& edge=c.synapses[0];
+    edge.model=SynapseModel::TsodyksMarkram;
+    edge.astro=0;
+    edge.stdp=false;
+    edge.delay=.05;
+    const int a=astro_offset(c,0),b=syn_offset(c,0);
+    auto initialise=[&](Simulator& sim) {
+        sim.state[a+5]=.1;
+        sim.state[a+6]=.45;
+    };
+    Simulator continuous(c);
+    initialise(continuous);
+    finish(continuous);
+    check(continuous.releases[0]==0&&continuous.spikes[0]==1,"calcium coincidence calibration failed");
+    const auto emission=std::find_if(continuous.history.events.begin(),continuous.history.events.end(),
+        [](const auto& event){return !event.astro && event.index==0;});
+    check(emission!=continuous.history.events.end(),"missing calibration spike");
+    const double gamma=continuous.state[a+6];
+    const double release=edge.release+(astro.alpha-edge.release)*gamma;
+    astro.threshold=continuous.state[a+2];
+    edge.delay=c.duration-emission->time;
+    Simulator coincident(c);
+    initialise(coincident);
+    finish(coincident);
+    const auto calcium=std::find_if(coincident.history.events.begin(),coincident.history.events.end(),
+        [](const auto& event){return event.astro && event.index==0;});
+    check(calcium!=coincident.history.events.end()&&coincident.history.deliveries.size()==1,"missing calcium/delivery coincidence");
+    check(calcium->time==coincident.history.deliveries.front().t_arrival && calcium->time==c.duration,
+          "calcium release and delivery did not share the sample boundary");
+    close(coincident.history.values[b+2].back(),release,1e-12,"delivery did not use pre-release GammaS");
+    close(coincident.history.values[a+5].back(),continuous.state[a+5]+
+          c.parameters[na::G_release]*c.parameters[na::U_A]*continuous.state[a+4],1e-11,
+          "coincident sample omitted astrocyte release");
+    close(coincident.history.values[a+6].back(),gamma,1e-12,"GammaS jumped on calcium release");
+}
+
 static std::vector<Config> restart_fixtures() {
     std::vector<Config> all;
     for(int j=0;j<3;++j)for(auto mode:{StdpTiming::Arrival,StdpTiming::Emission}) {
@@ -202,7 +249,7 @@ int main(int argc,char** argv) {
         if(argc==3&&std::string(argv[1])=="--fixtures") {std::filesystem::create_directories(argv[2]);int i=0;
             for(auto c:restart_fixtures())save_config(c,std::filesystem::path(argv[2])/("case"+std::to_string(i++)+".json"));return 0;}
         auto root=std::filesystem::current_path()/("network-studio-test-delays-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(root);
-        learning_tests();zero_tests();delivery_tests(root);simultaneous_tests(root);restart_tests(root);format_tests(root);
+        learning_tests();zero_tests();delivery_tests(root);simultaneous_tests(root);simultaneous_calcium_delivery();restart_tests(root);format_tests(root);
         std::filesystem::remove_all(root);std::cout<<"PASS: "<<checks<<" delay/timing checks (analytical delivery, pair/triplet oracle, ties, permutation, repeated arrivals, exact restart, invalid queues).\n";return 0;
     }catch(const std::exception& e){std::cerr<<"FAIL after "<<checks<<" checks: "<<e.what()<<"\n";return 1;}
 }

@@ -1,0 +1,854 @@
+{
+  "runs": {
+    "fig4_code_timer": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "37f4d81c903d6fd0d0b982956b591cbf9df1f97ea41ce6397c86ef74cbee087b",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "443b083751627cc4bbcf83317019ca8d71811b54a73e9174d9cd6819bf5de9f9",
+      "inputs_sha256": "c327d7c20a124e0da8cc4e0a39bb1936aabb1d6565add62f287e4f2db215dede",
+      "mode": "code-timer",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "refractory-40ms",
+      "astrocyte": "timer-ms",
+      "budget": 1000,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "bc07d725e1140e718efb5d31e9c04a3b9ecbb42ba071f6bc530f54423b67d937",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 445,
+          "off": {
+            "trials": 1000,
+            "success": 445,
+            "timeouts": 555,
+            "success_percent": 44.5,
+            "median_successful_steps": 267,
+            "median_on_common_successes": 267
+          },
+          "on": {
+            "trials": 1000,
+            "success": 999,
+            "timeouts": 1,
+            "success_percent": 99.9,
+            "median_successful_steps": 60,
+            "median_on_common_successes": 44
+          }
+        }
+      },
+      "executed_trials": 2000,
+      "decision_windows": 786631,
+      "build_load_seconds": 6.135468799970113,
+      "run_export_seconds": 262.6870068999706,
+      "trials_file_sha256": "12e3630ce2363d33a9a762b8b20e37a0cdd0db90b99e835ad8c6a7765a5aac7e",
+      "details_in_worktree": "build/maze_fig4_final/"
+    },
+    "fig4_paper_ode": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "37f4d81c903d6fd0d0b982956b591cbf9df1f97ea41ce6397c86ef74cbee087b",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "fab09bbc5c6b9e20daf324bc7c1ca61a397149b756610c3e380fa518d7cdf902",
+      "inputs_sha256": "c327d7c20a124e0da8cc4e0a39bb1936aabb1d6565add62f287e4f2db215dede",
+      "mode": "paper-ode",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "bernoulli-p0.15",
+      "astrocyte": "calcium-ode",
+      "budget": 1000,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "bc07d725e1140e718efb5d31e9c04a3b9ecbb42ba071f6bc530f54423b67d937",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 946,
+          "off": {
+            "trials": 1000,
+            "success": 950,
+            "timeouts": 50,
+            "success_percent": 95.0,
+            "median_successful_steps": 175.0,
+            "median_on_common_successes": 174.5
+          },
+          "on": {
+            "trials": 1000,
+            "success": 990,
+            "timeouts": 10,
+            "success_percent": 99.0,
+            "median_successful_steps": 113.0,
+            "median_on_common_successes": 106.5
+          }
+        }
+      },
+      "executed_trials": 2000,
+      "decision_windows": 486135,
+      "build_load_seconds": 4.085131299914792,
+      "run_export_seconds": 427.17751639999915,
+      "trials_file_sha256": "424b6062dd3a1f4c5d4efb49743e719ee184f48a5a95944804ac8124e20340db",
+      "details_in_worktree": "build/maze_paper_full/"
+    },
+    "return_code_timer": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "37f4d81c903d6fd0d0b982956b591cbf9df1f97ea41ce6397c86ef74cbee087b",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "63f0657a91b37467106e9a517c8aa472676d97dab7b760ea7f5d666d4102b9ba",
+      "inputs_sha256": "3a53ee4b491887cf3471928de5f12c1d5c91ea7f322c1888e36bd39691ba7831",
+      "mode": "code-timer",
+      "protocol": "return",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "refractory-40ms",
+      "astrocyte": "timer-ms",
+      "budget": 5000,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "bc07d725e1140e718efb5d31e9c04a3b9ecbb42ba071f6bc530f54423b67d937",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "40": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 3,
+            "success": 0,
+            "timeouts": 3,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 3,
+            "success": 3,
+            "timeouts": 0,
+            "success_percent": 100.0,
+            "median_successful_steps": 2114,
+            "median_on_common_successes": null
+          }
+        },
+        "60": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 3,
+            "success": 0,
+            "timeouts": 3,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 3,
+            "success": 3,
+            "timeouts": 0,
+            "success_percent": 100.0,
+            "median_successful_steps": 2044,
+            "median_on_common_successes": null
+          }
+        },
+        "80": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 3,
+            "success": 0,
+            "timeouts": 3,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 3,
+            "success": 3,
+            "timeouts": 0,
+            "success_percent": 100.0,
+            "median_successful_steps": 298,
+            "median_on_common_successes": null
+          }
+        }
+      },
+      "executed_trials": 18,
+      "decision_windows": 57754,
+      "build_load_seconds": 6.077332100016065,
+      "run_export_seconds": 41.085549799958244,
+      "trials_file_sha256": "b51f0ee1dfc18c9355b60062f8c6fa6da625ef2423acd59c06bada8ef648fe70",
+      "details_in_worktree": "build/maze_return9/"
+    },
+    "code_ode": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "37f4d81c903d6fd0d0b982956b591cbf9df1f97ea41ce6397c86ef74cbee087b",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "66f3d5621a83b4b0d34f0c00656f44ef50c14b61c6b7191f23e3fde63b0e7a03",
+      "inputs_sha256": "c076de4b24d99201d2c270d1ce113009bba77d17a70ce51d2e2ce31448dbfc5d",
+      "mode": "code-ode",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "refractory-40ms",
+      "astrocyte": "calcium-ode",
+      "budget": 120,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "bc07d725e1140e718efb5d31e9c04a3b9ecbb42ba071f6bc530f54423b67d937",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 3,
+            "success": 0,
+            "timeouts": 3,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 3,
+            "success": 3,
+            "timeouts": 0,
+            "success_percent": 100.0,
+            "median_successful_steps": 26,
+            "median_on_common_successes": null
+          }
+        }
+      },
+      "executed_trials": 6,
+      "decision_windows": 499,
+      "build_load_seconds": 4.466842299909331,
+      "run_export_seconds": 1.1885177000658587,
+      "trials_file_sha256": "b3fd98b7bc318f0d0c1760bbf57d953847781a7e09ac60e8a7ddba395a967e2a",
+      "details_in_worktree": "build/maze_code3/"
+    },
+    "smoke_cpu": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "32e4baca51f039d291dea2ffb4fa275a7c63ab87c7607b68bb17cb13712f51f8",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "13e81cf9b84e113ae13d73d479610eebccedca12082105f1f39e676b09a2d343",
+      "inputs_sha256": "70ff7518e70bb6fe1598c44805b444773a90ff580043e12cee558fdfa232fcba",
+      "mode": "paper-ode",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "bernoulli-p0.15",
+      "astrocyte": "calcium-ode",
+      "budget": 12,
+      "engine": {
+        "backend": "cpu",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": null,
+        "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.44.35217 for x64\r\nCopyright (C) Microsoft Corporation.  All rights reserved.\r\n\r\nusage: cl [ option... ] filename... [ /link linkoption... ]",
+        "cache_key": "ef54ef809b0692ab9f3c8d7242e64ded1b30b403d20fb9603f80736f0e980846",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          }
+        }
+      },
+      "executed_trials": 4,
+      "decision_windows": 48,
+      "build_load_seconds": 3.681032399996184,
+      "run_export_seconds": 0.08912479993887246,
+      "trials_file_sha256": "33967dc2083225fe75768c96d508315faa0e2c333baa74a0cfbfbcb61814450c",
+      "details_in_worktree": "build/maze_packed_cpu/"
+    },
+    "smoke_cuda": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "32e4baca51f039d291dea2ffb4fa275a7c63ab87c7607b68bb17cb13712f51f8",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "fab09bbc5c6b9e20daf324bc7c1ca61a397149b756610c3e380fa518d7cdf902",
+      "inputs_sha256": "70ff7518e70bb6fe1598c44805b444773a90ff580043e12cee558fdfa232fcba",
+      "mode": "paper-ode",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "bernoulli-p0.15",
+      "astrocyte": "calcium-ode",
+      "budget": 12,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "bc07d725e1140e718efb5d31e9c04a3b9ecbb42ba071f6bc530f54423b67d937",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          }
+        }
+      },
+      "executed_trials": 4,
+      "decision_windows": 48,
+      "build_load_seconds": 4.011327299987897,
+      "run_export_seconds": 0.4466081999707967,
+      "trials_file_sha256": "33967dc2083225fe75768c96d508315faa0e2c333baa74a0cfbfbcb61814450c",
+      "details_in_worktree": "build/maze_packed_cuda/"
+    },
+    "smoke_edited": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "32e4baca51f039d291dea2ffb4fa275a7c63ab87c7607b68bb17cb13712f51f8",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "b39add7434a2f3dec86b9d9abaabc57b2c8c543d2d0e4f4b7bbbae5fccd22403",
+      "inputs_sha256": "70ff7518e70bb6fe1598c44805b444773a90ff580043e12cee558fdfa232fcba",
+      "mode": "paper-ode",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "bernoulli-p0.15",
+      "astrocyte": "calcium-ode",
+      "budget": 12,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.3.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "81ccdd4611844987765daf064b22ce23df2b8a26aab0b73845a95cb94b410b50",
+        "cache_hit": true
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          }
+        }
+      },
+      "executed_trials": 4,
+      "decision_windows": 48,
+      "build_load_seconds": 3.8731521000154316,
+      "run_export_seconds": 0.45718350005336106,
+      "trials_file_sha256": "86f22a33e29562b43e84b97b1e6ee438a64d3e96c4a26fabf6d6db700f3f3785",
+      "details_in_worktree": "build/maze_packed_edited/"
+    },
+    "native_cli_smoke_edited": {
+      "app_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+      "implementation_sha256": "85923f6542add0f32214b0a4e42ccbdc7709bbf9c598ca1bfb9b3fe42bdb970c",
+      "upstream_commit": "84645363978bb8195992ff37d778904eab70e19f",
+      "stdp_sha256": "26f8376addab5a6ab44fbfa6c9f365cf2d903a505eb50f64cf09255bb992e2d3",
+      "config_sha256": "b39add7434a2f3dec86b9d9abaabc57b2c8c543d2d0e4f4b7bbbae5fccd22403",
+      "inputs_sha256": "70ff7518e70bb6fe1598c44805b444773a90ff580043e12cee558fdfa232fcba",
+      "mode": "paper-ode",
+      "protocol": "single",
+      "seed": 0,
+      "dt_ms": 1,
+      "window_ms": 1000,
+      "method": "fixed step (Euler Ca; exponential membrane leak)",
+      "source": "bernoulli-p0.15",
+      "astrocyte": "calcium-ode",
+      "budget": 12,
+      "engine": {
+        "backend": "cuda",
+        "precision": "FP64 (STDP lookup FP32)",
+        "numpy": "2.5.5",
+        "app": "studio-maze-1",
+        "system": "Windows-11-10.0.26100-SP0",
+        "device": "NVIDIA GeForce RTX 3070",
+        "architecture": "8.6",
+        "driver": "576.80",
+        "compiler": "nvcc: NVIDIA (R) Cuda compiler driver\r\nCopyright (c) 2005-2024 NVIDIA Corporation\r\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\r\nCuda compilation tools, release 12.6, V12.6.85\r\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+        "cache_key": "2ddfc8a0de416f31888078c445d26aafbc36109809b6ae2629e086a0e3b7297a",
+        "cache_hit": false
+      },
+      "network": {
+        "sources": 100,
+        "motors": 100,
+        "interneurons": 100,
+        "astrocytes": 100
+      },
+      "metrics": {
+        "0": {
+          "paired_successes": 0,
+          "off": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          },
+          "on": {
+            "trials": 2,
+            "success": 0,
+            "timeouts": 2,
+            "success_percent": 0.0,
+            "median_successful_steps": null,
+            "median_on_common_successes": null
+          }
+        }
+      },
+      "executed_trials": 4,
+      "decision_windows": 48,
+      "build_load_seconds": 8.64898100006394,
+      "run_export_seconds": 0.34644979995209724,
+      "details_in_worktree": "build/maze_native_cli/",
+      "trials_file_sha256": "86f22a33e29562b43e84b97b1e6ee438a64d3e96c4a26fabf6d6db700f3f3785"
+    }
+  },
+  "acceptance": {
+    "cpu_and_cuda_smoke_trials_byte_identical": true,
+    "initial_ca_original": 0.10584707361784727,
+    "initial_ca_edited": 0.14818590306498647,
+    "edited_rhs_y": "(1.4 * drive - 2*tau*y - ca)/(tau*tau)",
+    "feedback_route_original": [
+      85,
+      86,
+      76,
+      75,
+      74,
+      75,
+      65,
+      66,
+      67,
+      57,
+      67,
+      68,
+      78
+    ],
+    "feedback_route_edited": [
+      85,
+      86,
+      76,
+      75,
+      74,
+      75,
+      85,
+      84,
+      74,
+      64,
+      65,
+      66,
+      67
+    ],
+    "input_checksum": "70ff7518e70bb6fe1598c44805b444773a90ff580043e12cee558fdfa232fcba",
+    "max_abs_first_reinforced_weight_vs_source": 8.116003646918557e-08,
+    "first_six_moves_match_source": true,
+    "original_python_longer_routes": [
+      {
+        "trial": 0,
+        "feedback": false,
+        "steps_checked": 40,
+        "first_mismatch": null
+      },
+      {
+        "trial": 0,
+        "feedback": true,
+        "steps_checked": 26,
+        "first_mismatch": null
+      },
+      {
+        "trial": 1,
+        "feedback": false,
+        "steps_checked": 40,
+        "first_mismatch": null
+      },
+      {
+        "trial": 1,
+        "feedback": true,
+        "steps_checked": 40,
+        "first_mismatch": null
+      },
+      {
+        "trial": 2,
+        "feedback": false,
+        "steps_checked": 40,
+        "first_mismatch": null
+      },
+      {
+        "trial": 2,
+        "feedback": true,
+        "steps_checked": 24,
+        "first_mismatch": null
+      }
+    ],
+    "native_cli_replay_byte_identical": true
+  },
+  "example_pair": [
+    {
+      "task": "single-0-0",
+      "seed": 0,
+      "wall_percent": 0,
+      "feedback": false,
+      "source": "bernoulli-p0.15",
+      "astrocyte": "off",
+      "route": [
+        85,
+        86,
+        76,
+        75,
+        74,
+        75,
+        85,
+        86,
+        76,
+        75,
+        85,
+        84,
+        74
+      ],
+      "steps": 12,
+      "success": false,
+      "tie_windows": 8,
+      "goal_order": [],
+      "trace": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "record_channels": [
+        0,
+        50,
+        85
+      ],
+      "first_decision": {
+        "source": 85,
+        "target": 86,
+        "neighbor_ids": [
+          75,
+          84,
+          86,
+          95
+        ],
+        "motor_spikes": [
+          8,
+          8,
+          8,
+          7
+        ],
+        "source_spikes": 150,
+        "source_ca": 0.0,
+        "weight_before": 0.7852662205696106,
+        "weight_after_stdp": 0.7072870734603339,
+        "weight_after_choice": 0.6682974999056956
+      }
+    },
+    {
+      "task": "single-0-0",
+      "seed": 0,
+      "wall_percent": 0,
+      "feedback": true,
+      "source": "bernoulli-p0.15",
+      "astrocyte": "calcium-ode",
+      "route": [
+        85,
+        86,
+        76,
+        75,
+        74,
+        75,
+        65,
+        66,
+        67,
+        57,
+        67,
+        68,
+        78
+      ],
+      "steps": 12,
+      "success": false,
+      "tie_windows": 6,
+      "goal_order": [],
+      "trace": [
+        [
+          0.0,
+          0.0,
+          0.10584707361784727
+        ],
+        [
+          0.0,
+          0.0,
+          0.4194637472791063
+        ],
+        [
+          0.0,
+          0.0,
+          0.9222188996408108
+        ],
+        [
+          0.0,
+          0.0,
+          1.5966833691199034
+        ],
+        [
+          0.0,
+          0.0,
+          2.4266035288788625
+        ],
+        [
+          0.0,
+          0.0,
+          3.373879067102605
+        ],
+        [
+          0.0,
+          0.0,
+          4.263798123919125
+        ],
+        [
+          0.0,
+          0.0,
+          5.067962316800832
+        ],
+        [
+          0.0,
+          0.0,
+          5.792235835438558
+        ],
+        [
+          0.0,
+          0.0,
+          6.442131027205369
+        ],
+        [
+          0.0,
+          0.0,
+          7.02282808725987
+        ],
+        [
+          0.0,
+          0.0,
+          7.539193693467912
+        ]
+      ],
+      "record_channels": [
+        0,
+        50,
+        85
+      ],
+      "first_decision": {
+        "source": 85,
+        "target": 86,
+        "neighbor_ids": [
+          75,
+          84,
+          86,
+          95
+        ],
+        "motor_spikes": [
+          8,
+          8,
+          8,
+          7
+        ],
+        "source_spikes": 150,
+        "source_ca": 0.10584707361784727,
+        "weight_before": 0.7852662205696106,
+        "weight_after_stdp": 0.7072870734603339,
+        "weight_after_choice": 0.6682974999056956
+      }
+    }
+  ]
+}

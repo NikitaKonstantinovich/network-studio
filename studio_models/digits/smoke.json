@@ -1,0 +1,12 @@
+{
+  "format": "studio-mnist-1",
+  "preset": "smoke",
+  "backend": "cpu",
+  "outputs": 225,
+  "seed": 1203,
+  "repeats": 1,
+  "bins": 80,
+  "peak_hz": 200,
+  "recovery_epochs": 1,
+  "calcium_control": false
+}

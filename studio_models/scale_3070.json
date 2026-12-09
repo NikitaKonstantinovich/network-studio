@@ -1,0 +1,192 @@
+{
+  "config": {
+    "format": "studio-scale-1",
+    "neurons": 10000,
+    "astrocytes": 1000,
+    "outdegree": 100,
+    "dt_ms": 1,
+    "steps": 1000,
+    "trials": 3,
+    "seed": 3070,
+    "stimulus_period_ms": 50,
+    "weight_initial": 0.01,
+    "precision": "float64"
+  },
+  "config_sha256": "f5dfed09720f38925dd18385b119edd2929c22f058016e521686d1b2a233c29d",
+  "application_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+  "implementation_sha256": "1208b28a367932f819041d3f386a99c96f8fd1ab7d2e089bff482b806f8d61b4",
+  "engine": "pygenn 5.5.0",
+  "gpu": {
+    "id": 0,
+    "name": "NVIDIA GeForce RTX 3070",
+    "architecture": "sm_86",
+    "memory_mib": 8192,
+    "driver": "576.80"
+  },
+  "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2024 NVIDIA Corporation\nBuilt on Wed_Oct_30_01:18:48_Pacific_Daylight_Time_2024\nCuda compilation tools, release 12.6, V12.6.85\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+  "precision": "float64",
+  "method": "1 ms exponential LIF and trace, Euler astrocyte, grid spike delivery",
+  "topology_sha256": "192922d5aba96d246053fced0ae5162347b467b8a84f9d68ed37fa7448562edc",
+  "plastic_edges": 1000000,
+  "astro_afferents": 10000,
+  "sic_pairs": 10000,
+  "recorded_final_channels": 12,
+  "sampled_board_vram_peak_mib": 7033,
+  "sampled_board_vram_initial_mib": 5886,
+  "board_samples": 825,
+  "memory_scope": "nvidia-smi samples whole board at 50 ms; other processes included. CUDA free/total sampled before load, after load, after compute, after unload. Free-memory deltas include allocator and driver effects.",
+  "cache_hit": false,
+  "cache_key": "f0f91ec5346e97048363c3f4b1091e2aaaacab77f608e9aae2b972e643cbb316",
+  "build_or_cache_check_s": 47.644710000022314,
+  "synchronized_s_per_model_s": 1.533608533325605,
+  "trials_per_hour_excluding_build": 2168.610729161272,
+  "trials": [
+    {
+      "trial": 1,
+      "load_s": 0.14616540004499257,
+      "synchronized_compute_s": 1.5555537999607623,
+      "download_s": 0.020321100018918514,
+      "spikes": 200000,
+      "active_astrocytes": 1000,
+      "changed_weights": 1000000,
+      "max_abs_delta_w": 0.0021189928044528985,
+      "mean_sic_integral": 0.8738215206392067,
+      "free_memory_loaded": {
+        "free_bytes": 7027556352,
+        "total_bytes": 8589410304
+      },
+      "free_memory_done": {
+        "free_bytes": 7027556352,
+        "total_bytes": 8589410304
+      },
+      "final_samples": {
+        "v": [
+          0.2136437750278333,
+          0.1674927372284828,
+          0.4136724129177661,
+          0.42374456505521285
+        ],
+        "calcium": [
+          0.019758023530646766,
+          0.01992122933303736,
+          0.019834340264993387,
+          0.019745459666172874
+        ],
+        "weights": [
+          0.007881007195547102,
+          0.009541036645470576,
+          0.010415284574096139,
+          0.01160283790257207
+        ]
+      },
+      "free_memory_before_load": {
+        "free_bytes": 7444889600,
+        "total_bytes": 8589410304
+      },
+      "free_memory_after_unload": {
+        "free_bytes": 7444889600,
+        "total_bytes": 8589410304
+      },
+      "observed_load_delta_bytes": 417333248,
+      "observed_unload_delta_bytes": 417333248
+    },
+    {
+      "trial": 2,
+      "load_s": 0.08545679994858801,
+      "synchronized_compute_s": 1.5266655000159517,
+      "download_s": 0.019039399921894073,
+      "spikes": 200000,
+      "active_astrocytes": 1000,
+      "changed_weights": 1000000,
+      "max_abs_delta_w": 0.0021189928044528985,
+      "mean_sic_integral": 0.873781775455116,
+      "free_memory_loaded": {
+        "free_bytes": 7027556352,
+        "total_bytes": 8589410304
+      },
+      "free_memory_done": {
+        "free_bytes": 7027556352,
+        "total_bytes": 8589410304
+      },
+      "final_samples": {
+        "v": [
+          0.43183984333178055,
+          0.3823059936556927,
+          0.4176239252667023,
+          0.25435723100167806
+        ],
+        "calcium": [
+          0.019769472761641045,
+          0.01975415816635748,
+          0.019792951648529494,
+          0.01968098721754697
+        ],
+        "weights": [
+          0.008801463454839242,
+          0.011317291334141754,
+          0.008714288752924574,
+          0.009981015935706824
+        ]
+      },
+      "free_memory_before_load": {
+        "free_bytes": 7444889600,
+        "total_bytes": 8589410304
+      },
+      "free_memory_after_unload": {
+        "free_bytes": 7444889600,
+        "total_bytes": 8589410304
+      },
+      "observed_load_delta_bytes": 417333248,
+      "observed_unload_delta_bytes": 417333248
+    },
+    {
+      "trial": 3,
+      "load_s": 0.09004809998441488,
+      "synchronized_compute_s": 1.5186063000001013,
+      "download_s": 0.01829050004016608,
+      "spikes": 200000,
+      "active_astrocytes": 1000,
+      "changed_weights": 1000000,
+      "max_abs_delta_w": 0.0021189928044528985,
+      "mean_sic_integral": 0.873972774446716,
+      "free_memory_loaded": {
+        "free_bytes": 7027556352,
+        "total_bytes": 8589410304
+      },
+      "free_memory_done": {
+        "free_bytes": 7027556352,
+        "total_bytes": 8589410304
+      },
+      "final_samples": {
+        "v": [
+          0.17868864703739887,
+          0.2936373530398164,
+          0.3719977487656551,
+          0.22997733144167912
+        ],
+        "calcium": [
+          0.01979637314475872,
+          0.01967504274952337,
+          0.019885808076315913,
+          0.019795674882870637
+        ],
+        "weights": [
+          0.008967032449897336,
+          0.009856747601569881,
+          0.009407836200812389,
+          0.00979494429817536
+        ]
+      },
+      "free_memory_before_load": {
+        "free_bytes": 7444889600,
+        "total_bytes": 8589410304
+      },
+      "free_memory_after_unload": {
+        "free_bytes": 7444889600,
+        "total_bytes": 8589410304
+      },
+      "observed_load_delta_bytes": 417333248,
+      "observed_unload_delta_bytes": 417333248
+    }
+  ]
+}

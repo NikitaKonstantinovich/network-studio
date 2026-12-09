@@ -1,0 +1,292 @@
+{
+  "format": "studio-author-1",
+  "title": "Tripartite feedback, parallel contacts and event-driven STDP",
+  "method": "euler",
+  "precision": "float64",
+  "seed": 42,
+  "dt_ms": 0.1,
+  "duration_ms": 120,
+  "types": [
+    {
+      "id": "LIF",
+      "version": 1,
+      "kind": "neuron",
+      "states": [
+        {
+          "name": "v",
+          "unit": "mV",
+          "initial": 0,
+          "rhs": "(drive + sic - v) / tau"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "tau",
+          "unit": "ms",
+          "value": 20
+        },
+        {
+          "name": "drive",
+          "unit": "mV",
+          "value": 25
+        },
+        {
+          "name": "threshold",
+          "unit": "mV",
+          "value": 15
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sic",
+          "unit": "mV"
+        }
+      ],
+      "events": [
+        {
+          "when": "v >= threshold",
+          "set": [
+            {
+              "name": "v",
+              "expr": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ExpSTDP",
+      "version": 1,
+      "kind": "synapse",
+      "states": [
+        {
+          "name": "g",
+          "initial": 0,
+          "rhs": "-g / tau"
+        },
+        {
+          "name": "w",
+          "initial": 0.4,
+          "rhs": "0"
+        },
+        {
+          "name": "preTrace",
+          "initial": 0,
+          "rhs": "-preTrace / tauTrace"
+        },
+        {
+          "name": "postTrace",
+          "initial": 0,
+          "rhs": "-postTrace / tauTrace"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "tau",
+          "unit": "ms",
+          "value": 5
+        },
+        {
+          "name": "tauTrace",
+          "unit": "ms",
+          "value": 20
+        },
+        {
+          "name": "eta",
+          "value": 0.05
+        }
+      ],
+      "inputs": [
+        {
+          "name": "pre"
+        },
+        {
+          "name": "post"
+        }
+      ],
+      "events": [
+        {
+          "when": "pre + post > 0",
+          "set": [
+            {
+              "name": "g",
+              "expr": "g + pre * w"
+            },
+            {
+              "name": "w",
+              "expr": "min(1, max(0, w + eta * (post * preTrace - pre * postTrace)))"
+            },
+            {
+              "name": "preTrace",
+              "expr": "preTrace + pre"
+            },
+            {
+              "name": "postTrace",
+              "expr": "postTrace + post"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Calcium",
+      "kind": "astrocyte",
+      "version": 1,
+      "states": [
+        {
+          "name": "trace",
+          "initial": 0,
+          "rhs": "(glu - trace) / tauG"
+        },
+        {
+          "name": "ca",
+          "initial": 0,
+          "rhs": "(trace - ca) / tauCa"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "tauG",
+          "unit": "ms",
+          "value": 8
+        },
+        {
+          "name": "tauCa",
+          "unit": "ms",
+          "value": 35
+        }
+      ],
+      "inputs": [
+        {
+          "name": "glu"
+        }
+      ]
+    }
+  ],
+  "populations": [
+    {
+      "id": "preCells",
+      "type": "LIF",
+      "size": 1
+    },
+    {
+      "id": "postCells",
+      "type": "LIF",
+      "size": 1,
+      "parameters": {
+        "drive": 19
+      }
+    },
+    {
+      "id": "contacts",
+      "type": "ExpSTDP",
+      "size": 2
+    },
+    {
+      "id": "glia",
+      "type": "Calcium",
+      "size": 1
+    }
+  ],
+  "connections": [
+    {
+      "from": "preCells",
+      "to": "contacts",
+      "output": "spike",
+      "input": "pre",
+      "edges": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "from": "postCells",
+      "to": "contacts",
+      "output": "spike",
+      "input": "post",
+      "edges": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "from": "contacts",
+      "to": "glia",
+      "output": "g",
+      "input": "glu",
+      "edges": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "from": "glia",
+      "to": "postCells",
+      "output": "ca",
+      "input": "sic",
+      "edges": [
+        [
+          0,
+          0,
+          10
+        ]
+      ]
+    }
+  ],
+  "record": [
+    {
+      "population": "preCells",
+      "index": 0,
+      "variable": "v"
+    },
+    {
+      "population": "postCells",
+      "index": 0,
+      "variable": "v"
+    },
+    {
+      "population": "contacts",
+      "index": 0,
+      "variable": "g"
+    },
+    {
+      "population": "contacts",
+      "index": 0,
+      "variable": "w"
+    },
+    {
+      "population": "glia",
+      "index": 0,
+      "variable": "trace"
+    },
+    {
+      "population": "glia",
+      "index": 0,
+      "variable": "ca"
+    }
+  ]
+}

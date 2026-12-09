@@ -1,4 +1,5 @@
 #include "gui.h"
+#include "author_launcher.h"
 #include "implot.h"
 #include <algorithm>
 #include <chrono>
@@ -118,6 +119,11 @@ void App::save(const std::filesystem::path& path) {
     try {save_config(config,path);filename=path;dirty=false;status="Конфигурация сохранена.";}catch(const std::exception& e){status=e.what();}
 }
 void App::load(const std::filesystem::path& path) {
+    if(is_author_document(path)) {
+        try{open_author_editor(path);status="Открыт редактор авторской модели.";}
+        catch(const std::exception& e){status=e.what();}
+        return;
+    }
     RunnerCommand c;c.kind=RunnerCommand::Kind::LoadConfig;c.path=path;command(std::move(c));filename=path;
     if(!drawing)synchronize();
 }
@@ -413,6 +419,12 @@ void App::toolbar() {
     if(narrow){inline_if_fits(button_width("Инструменты…"));if(ImGui::Button("Инструменты…"))ImGui::OpenPopup("main_tools");}
     const bool tools=!narrow||ImGui::BeginPopup("main_tools");
     if(tools) {
+    if(!narrow)inline_if_fits(button_width("Авторские модели и GPU…"));
+    if(ImGui::Button("Авторские модели и GPU…")) {
+        try{open_author_editor();status="Открыт редактор авторских моделей.";}
+        catch(const std::exception& e){status=e.what();}
+        if(narrow)ImGui::CloseCurrentPopup();
+    }
     if(!narrow)inline_if_fits(button_width("Этапы эксперимента…"));
     if(ImGui::Button("Этапы эксперимента…")){show_stages=true;if(narrow)ImGui::CloseCurrentPopup();}
     if(!narrow)inline_if_fits(button_width("Стимуляторы…"));if(ImGui::Button("Стимуляторы…")){show_stimulators=true;if(narrow)ImGui::CloseCurrentPopup();}
@@ -497,7 +509,7 @@ void App::editor() {
     double sample=config.sample*1000;
     if(scalar_min("Запись, мс",sample,config.dt*1000,.05)){config.sample=sample*.001;edit();}
     ImGui::PopItemWidth();
-    if(ImGui::Checkbox("Записывать все состояния",&config.record_all))edit();
+    if(ImGui::Checkbox("Записывать все нейроны и синапсы",&config.record_all))edit();
     bool rolling=config.history_capacity>0;
     if(ImGui::Checkbox("Ограничить состояния в ОЗУ",&rolling)){config.history_capacity=rolling?std::min<size_t>(10000,MaxStoredValues/std::max(1,recorded_dimension(config))):0;edit();}
     if(rolling)ImGui::TextWrapped("В ОЗУ до %zu отсчётов. Для полного опыта включите архив до запуска.",config.history_capacity);
@@ -757,6 +769,14 @@ void App::inspector() {
         if(scalar("alpha",a.alpha,0,1,.01))edit();
         if(scalar("g SIC, мСм/см²",a.sic,0,1,.001))edit();
         ImGui::TextWrapped("alpha задаёт вероятность выброса при полной активации рецепторов. g SIC добавляет медленный ток в нейроны, получающие связанные с астроцитом синапсы.");
+        if(ImGui::TreeNode("Записываемые координаты")) {
+            const char* names[]={"ΓA","IP3","Ca","h","xA","GA","ΓS"};
+            for(int k=0;k<7;++k) {
+                bool active=records_astro(config,selected_index,k);
+                if(ImGui::Checkbox(names[k],&active)){a.record_mask^=1<<k;edit();}
+            }
+            ImGui::TreePop();
+        }
         if(ImGui::Button("Удалить астроцит",{-1,0})) {remove_astrocyte(config,selected_index);selected_kind=selected_index=0;edit();}
     } else if(selected_kind==2 && selected_index<int(config.synapses.size())) {
         auto& s=config.synapses[selected_index];ImGui::TextColored(Gold,"S%d · Синапс",selected_index+1);

@@ -273,6 +273,12 @@ SavedResults load_saved_results(const std::filesystem::path& selected_file) {
     c.record_all=false;c.record_neurons.clear();c.record_synapses.clear();
     for(size_t i=0;i<c.neurons.size();++i)if(!h.values[i*4].empty())c.record_neurons.push_back(int(i));
     for(size_t i=0;i<c.synapses.size();++i)if(!h.values[syn_offset(c,int(i))+2].empty()||!h.weights[i].empty())c.record_synapses.push_back(int(i));
+    for(size_t i=0;i<c.astrocytes.size();++i) {
+        int mask=0;
+        for(int k=0;k<7;++k)
+            if(!h.values[astro_offset(c,int(i))+k].empty())mask|=1<<k;
+        c.astrocytes[i].record_mask=mask;
+    }
     return result;
 }
 }

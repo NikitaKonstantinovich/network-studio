@@ -93,7 +93,8 @@ static StdpRule stdp_rule(const Object& o) {
 #include "analysis_json.inc"
 std::string serialize(const Config& c) {
     const auto err=validate(c); if(!err.empty())throw std::runtime_error(err);
-    Object root; put(root,"schema",10);put(root,"integration_method",std::string(integration_method_info(c.integration_method).argument));put(root,"history_capacity",double(c.history_capacity)); put(root,"name",c.name); put(root,"dt",c.dt);
+    const bool partial_astro=std::any_of(c.astrocytes.begin(),c.astrocytes.end(),[](const Astrocyte& a){return a.record_mask!=127;});
+    Object root; put(root,"schema",partial_astro?11:10);put(root,"integration_method",std::string(integration_method_info(c.integration_method).argument));put(root,"history_capacity",double(c.history_capacity)); put(root,"name",c.name); put(root,"dt",c.dt);
     put(root,"duration",c.duration); put(root,"sample",c.sample);
     put(root,"noise_sigma",c.noise_sigma);put(root,"noise_interval",c.noise_interval);put(root,"seed",double(c.seed));
     put(root,"record_all",c.record_all);root.set("record_neurons",index_array(c.record_neurons).as_string());
@@ -120,7 +121,7 @@ std::string serialize(const Config& c) {
     }
     for(const auto& v:c.astrocytes) {
         Object o; WRITE(name); WRITE(px); WRITE(py); WRITE(ip3); WRITE(calcium); WRITE(h);
-        WRITE(threshold); WRITE(alpha); WRITE(sic); WRITE(feedback); astrocytes+=json::kvp("",o.as_string());
+        WRITE(threshold); WRITE(alpha); WRITE(sic); WRITE(feedback); if(partial_astro){WRITE(record_mask);} astrocytes+=json::kvp("",o.as_string());
     }
     for(const auto& v:c.synapses) {
         Object o; WRITE(source); WRITE(target); WRITE(astro); WRITE(conductance); WRITE(reversal);
@@ -170,7 +171,7 @@ Config deserialize(const std::string& text) {
         throw std::runtime_error("Expected one JSON object, without trailing data.");
     Object root=Object::parse(text);
     const int schema=integer(root,"schema");
-    if(schema<1||schema>10)throw std::runtime_error("Unsupported configuration schema.");
+    if(schema<1||schema>11)throw std::runtime_error("Unsupported configuration schema.");
     Config c; c.name=string(root,"name"); c.dt=number(root,"dt"); c.duration=number(root,"duration"); c.sample=number(root,"sample");
     if(root.has_key("integration_method"))c.integration_method=parse_integration_method(string(root,"integration_method"));
     else if(schema>=10)throw std::runtime_error("Configuration schema 10 requires integration_method.");
@@ -208,6 +209,7 @@ Config deserialize(const std::string& text) {
     for(size_t i=0;i<astrocytes.size();++i) {
         const auto o=element(astrocytes,i); Astrocyte v; v.name=string(o,"name");
         READ(px); READ(py); READ(ip3); READ(calcium); READ(h); READ(threshold); READ(alpha); READ(sic);
+        if(schema>=11){READINT(record_mask);}
         v.feedback=boolean(o,"feedback"); c.astrocytes.push_back(v);
     }
     for(size_t i=0;i<synapses.size();++i) {
@@ -253,8 +255,18 @@ static void write_file(const std::filesystem::path& path,const std::string& cont
     try {
         { std::ofstream f(temporary,std::ios::binary); f.exceptions(std::ios::badbit|std::ios::failbit); f<<contents; f.close(); }
 #ifdef _WIN32
-        if(!MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)) {
-            const auto code=GetLastError();
+        // Indexers may briefly hold a newly written archive/checkpoint without
+        // FILE_SHARE_DELETE. Retry the same atomic replacement for a bounded time.
+        DWORD code=ERROR_SUCCESS;
+        for(int attempt=0;attempt<6;++attempt) {
+            if(MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)) {
+                code=ERROR_SUCCESS;break;
+            }
+            code=GetLastError();
+            if((code!=ERROR_ACCESS_DENIED && code!=ERROR_SHARING_VIOLATION && code!=ERROR_LOCK_VIOLATION) || attempt==5)break;
+            Sleep(10u<<attempt);
+        }
+        if(code!=ERROR_SUCCESS) {
             throw std::runtime_error("Cannot replace output file '"+path.u8string()+"': "+
                 std::system_category().message(int(code))+" (Windows error "+std::to_string(code)+").");
         }
@@ -287,7 +299,7 @@ void export_results(const Simulator& s,const std::filesystem::path& prefix) {
         if(column.size()!=(synapse_mask[i]?s.history.time.size():0))throw std::runtime_error("Weight history does not match recording policy/times.");
         if(synapse_mask[i])weight_columns.push_back(&column);
     }
-    for(size_t i=0;i<s.config.astrocytes.size();++i)for(int k=0;k<7;++k)state_column(astro_offset(s.config,int(i))+k,true);
+    for(size_t i=0;i<s.config.astrocytes.size();++i)for(int k=0;k<7;++k)state_column(astro_offset(s.config,int(i))+k,records_astro(s.config,int(i),k));
     auto output=[&](const wchar_t* suffix,const std::string& text) { auto path=prefix; path+=suffix; write_file(path,text); };
     std::ostringstream csv; csv.imbue(std::locale::classic()); csv<<std::setprecision(17)<<"time_s";
     for(size_t i=0;i<s.config.neurons.size();++i) {
@@ -302,7 +314,9 @@ void export_results(const Simulator& s,const std::filesystem::path& prefix) {
         csv<<",S"<<i+1<<"_u,S"<<i+1<<"_x,S"<<i+1
            <<(s.config.synapses[i].model==SynapseModel::TsodyksMarkram?"_y,S":"_s,S")<<i+1<<"_Y_uM";
     }
-    for(size_t i=0;i<s.config.astrocytes.size();++i)for(const char* field:{"GammaA","IP3_uM","Ca_uM","h","xA","GA_uM","GammaS"})csv<<",A"<<i+1<<"_"<<field;
+    const char* astro_fields[]={"GammaA","IP3_uM","Ca_uM","h","xA","GA_uM","GammaS"};
+    for(size_t i=0;i<s.config.astrocytes.size();++i)for(int k=0;k<7;++k)
+        if(records_astro(s.config,int(i),k))csv<<",A"<<i+1<<"_"<<astro_fields[k];
     csv<<"\n";
     for(size_t row=0;row<s.history.time.size();++row) {
         csv<<s.history.time[row];for(const auto* column:state_columns)csv<<","<<(*column)[row];csv<<"\n";
@@ -348,7 +362,7 @@ void export_results(const Simulator& s,const std::filesystem::path& prefix) {
     for(size_t i=0;i<neuron_mask.size();++i)if(neuron_mask[i])recorded_neurons+=json::kvp("",std::to_string(i));
     for(size_t i=0;i<synapse_mask.size();++i)if(synapse_mask[i])recorded_synapses+=json::kvp("",std::to_string(i));
     summary.set("recorded_neurons_0based",recorded_neurons.as_string());
-    summary.set("recorded_synapses_0based",recorded_synapses.as_string());put(summary,"all_astrocytes_recorded",true);
+    summary.set("recorded_synapses_0based",recorded_synapses.as_string());put(summary,"all_astrocytes_recorded",std::all_of(s.config.astrocytes.begin(),s.config.astrocytes.end(),[](const Astrocyte& a){return a.record_mask==127;}));
     Object spikes(true),releases(true),final_weights(true);
     for(auto v:s.spikes)spikes+=json::kvp("",std::to_string(v));
     for(auto v:s.releases)releases+=json::kvp("",std::to_string(v));

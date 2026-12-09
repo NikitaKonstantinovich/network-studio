@@ -1,0 +1,56 @@
+{
+  "format": "studio-mnist-1",
+  "preset": "smoke",
+  "backend": "cpu",
+  "outputs": 225,
+  "seed": 1203,
+  "repeats": 1,
+  "bins": 80,
+  "peak_hz": 200,
+  "recovery_epochs": 1,
+  "calcium_control": true,
+  "astro_model": {
+    "id": "RecoveryAstro",
+    "version": 1,
+    "kind": "astrocyte",
+    "states": [
+      {
+        "name": "drive",
+        "initial": 0,
+        "unit": "1",
+        "rhs": "-drive / tauDrive + firing / ms"
+      },
+      {
+        "name": "calcium",
+        "initial": 0,
+        "unit": "1",
+        "rhs": "(drive - calcium) / tauCa"
+      }
+    ],
+    "parameters": [
+      {
+        "name": "tauDrive",
+        "unit": "ms",
+        "value": 20
+      },
+      {
+        "name": "tauCa",
+        "unit": "ms",
+        "value": 100
+      }
+    ],
+    "inputs": [
+      {
+        "name": "firing",
+        "unit": "1"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "gain",
+        "unit": "1",
+        "expr": "calcium"
+      }
+    ]
+  }
+}

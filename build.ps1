@@ -1,6 +1,6 @@
-param([switch]$Test, [switch]$Smoke, [string]$SmokeOutput = '', [string]$ReleaseOutput = '')
+param([switch]$Test, [switch]$Smoke, [string]$SmokeOutput = '', [string]$ReleaseOutput = '', [string]$BuildRoot = 'build')
 $ErrorActionPreference = 'Stop'
-$buildDir = Join-Path $PSScriptRoot 'build'
+$buildDir = Join-Path $PSScriptRoot $BuildRoot
 $cmakeBuild = Join-Path $buildDir 'native'
 $releaseDir = if (-not $ReleaseOutput) { Join-Path $buildDir 'Release' }
               elseif ([IO.Path]::IsPathRooted($ReleaseOutput)) { $ReleaseOutput }

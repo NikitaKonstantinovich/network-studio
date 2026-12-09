@@ -14,7 +14,7 @@ namespace studio {
 using namespace archive_codec;
 namespace {
 std::string compact_json(const std::string& input){std::string out;out.reserve(input.size());bool quoted=false,escaped=false;for(unsigned char ch:input){if(quoted){out.push_back(char(ch));if(escaped)escaped=false;else if(ch=='\\')escaped=true;else if(ch=='"')quoted=false;}else if(ch=='"'){quoted=true;out.push_back(char(ch));}else if(ch!=' '&&ch!='\n'&&ch!='\r'&&ch!='\t')out.push_back(char(ch));}return out;}
-std::vector<int> columns(const Config& c,bool weights){std::vector<int> out;if(!weights){for(int i=0;i<int(c.neurons.size());++i)if(records_neuron(c,i))for(int k=0;k<4;++k)out.push_back(i*4+k);for(int i=0;i<int(c.synapses.size());++i)if(records_synapse(c,i))for(int k=0;k<4;++k)out.push_back(syn_offset(c,i)+k);for(int i=0;i<int(c.astrocytes.size());++i)for(int k=0;k<7;++k)out.push_back(astro_offset(c,i)+k);}else for(int i=0;i<int(c.synapses.size());++i)if(records_synapse(c,i))out.push_back(i);return out;}
+std::vector<int> columns(const Config& c,bool weights){std::vector<int> out;if(!weights){for(int i=0;i<int(c.neurons.size());++i)if(records_neuron(c,i))for(int k=0;k<4;++k)out.push_back(i*4+k);for(int i=0;i<int(c.synapses.size());++i)if(records_synapse(c,i))for(int k=0;k<4;++k)out.push_back(syn_offset(c,i)+k);for(int i=0;i<int(c.astrocytes.size());++i)for(int k=0;k<7;++k)if(records_astro(c,i,k))out.push_back(astro_offset(c,i)+k);}else for(int i=0;i<int(c.synapses.size());++i)if(records_synapse(c,i))out.push_back(i);return out;}
 struct Decoded {
     double at=0;Event event{};Delivery delivery{};StimulusEvent stimulus{};SharedPulse pulse{};
     uint64_t sample=0;bool pulse_context=false;std::vector<double> values;std::string config,runtime,stimulators;

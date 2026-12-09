@@ -273,7 +273,8 @@ void PlotWindows::draw_view(PlotWindowState& w,const SimulationReadView& s,float
     }
     bool missing=false;
     if(w.kind==PlotKind::Voltage)for(int i:w.objects)if(!recorded(h,i*4))missing=true;
-    if(w.kind==PlotKind::Astrocytes)for(int i:w.objects)if(i<0||i>=int(c.astrocytes.size())||!recorded(h,astro_offset(c,i)))missing=true;
+    if(w.kind==PlotKind::Astrocytes)for(int i:w.objects)for(int k=0;k<7;++k)if((w.quantities&(1u<<k)) &&
+        (i<0||i>=int(c.astrocytes.size())||!recorded(h,astro_offset(c,i)+k)))missing=true;
     if(w.kind==PlotKind::AstroPhase)missing=!recorded(h,astro_offset(c,w.object)+1)||!recorded(h,astro_offset(c,w.object)+2);
     if(w.kind==PlotKind::Neuron)missing=!recorded(h,w.object*4)||(w.view>0&&!recorded(h,w.object*4+1));
     const bool weight_available=syn&&w.object<int(h.weights.size())&&h.weights[w.object].size()==h.time.size();

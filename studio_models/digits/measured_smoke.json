@@ -1,0 +1,380 @@
+{
+  "run": {
+    "experiment": "MNIST mask 0.8",
+    "config": {
+      "format": "studio-mnist-1",
+      "preset": "smoke",
+      "backend": "genn",
+      "outputs": 225,
+      "seed": 1203,
+      "repeats": 1,
+      "bins": 80,
+      "peak_hz": 200,
+      "recovery_epochs": 1,
+      "calcium_control": true,
+      "astro_model": {
+        "id": "RecoveryAstro",
+        "version": 1,
+        "kind": "astrocyte",
+        "states": [
+          {
+            "name": "drive",
+            "initial": 0,
+            "unit": "1",
+            "rhs": "-drive / tauDrive + firing / ms"
+          },
+          {
+            "name": "calcium",
+            "initial": 0,
+            "unit": "1",
+            "rhs": "(drive - calcium) / tauCa"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tauDrive",
+            "unit": "ms",
+            "value": 20
+          },
+          {
+            "name": "tauCa",
+            "unit": "ms",
+            "value": 100
+          }
+        ],
+        "inputs": [
+          {
+            "name": "firing",
+            "unit": "1"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "gain",
+            "unit": "1",
+            "expr": "calcium"
+          }
+        ]
+      }
+    },
+    "config_sha256": "e57bb989b3d4a1c7a852d9159a00ab4c01a71ebc51cb5896201cc86fe2c6c242",
+    "application_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+    "implementation_sha256": "2e28f6d85a9ea4690bb12a6d74afb430f1939d76a95e36ed41404fe56bb80231",
+    "inputs_sha256": "d8162da058423e9d8ea41753d8d911479b4eca5b098ba44ebd216ca2afe1c9bf",
+    "dataset": {
+      "name": "MNIST original IDX",
+      "archive_sha256": {
+        "train-images-idx3-ubyte.gz": "440fcabf73cc546fa21475e81ea370265605f56be210a4024d2ca8f203523609",
+        "train-labels-idx1-ubyte.gz": "3552534a0a558bbed6aed32b30c495cca23d567ec52cac8be1a0730e8010255c",
+        "t10k-images-idx3-ubyte.gz": "8d422c7b0a1c1c79245a5bcf07fe86e33eeafee792b84584aec276f5a2dbc4e6",
+        "t10k-labels-idx1-ubyte.gz": "f7ae60f92e00ec6debd23a6088c31dbd2371eca3ffa0defaefb259924204aec6"
+      },
+      "train_examples": 20,
+      "test_examples": 10
+    },
+    "engine": {
+      "backend": "genn",
+      "engine": "pygenn 5.5.0",
+      "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+      "precision": "float64",
+      "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+      "build_or_cache_check_s": 62.624937200103886,
+      "load_s": 0.04990469990298152,
+      "cache_key": "223a76a0d491bf065f",
+      "cache_hit": false
+    },
+    "topology": {
+      "sources": 784,
+      "adaptive_lif": 225,
+      "excitatory": 176400,
+      "lateral_inhibitory_no_self": 50400
+    },
+    "observations": {
+      "training_images": 100,
+      "evaluation_images": 170,
+      "input_spikes": 395899,
+      "output_spikes": 3519
+    },
+    "elapsed_simulation_pipeline_s": 8.621034399955533,
+    "baseline_percent": 0.0,
+    "faulty": {
+      "mean_percent": 10.0,
+      "sample_sd_percent": null,
+      "n": 1
+    },
+    "normalized": {
+      "mean_percent": 0.0,
+      "sample_sd_percent": null,
+      "n": 1
+    },
+    "equal_budget": {
+      "stdp": [
+        {
+          "images": 5,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 10,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 15,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 20,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        }
+      ],
+      "astdp": [
+        {
+          "images": 5,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 10,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 15,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 20,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        }
+      ],
+      "calcium": [
+        {
+          "images": 5,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 10,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 15,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        },
+        {
+          "images": 20,
+          "mean_percent": 0.0,
+          "sample_sd_percent": null,
+          "n": 1
+        }
+      ]
+    },
+    "table2_report": {
+      "stdp_one_epoch": {
+        "mean_percent": 0.0,
+        "sample_sd_percent": null,
+        "n": 1
+      },
+      "astdp_best_point": {
+        "mean_percent": 0.0,
+        "sample_sd_percent": null,
+        "n": 1
+      }
+    },
+    "repeats": [
+      {
+        "repeat": 1,
+        "surviving": 35385,
+        "mask_sha256": "e9004a5cbe0014a14bd5c9e5d012e05625c8acb75d00ebb5fff8fae9abcd1ee7",
+        "faulty_percent": 10.0,
+        "normalized_percent": 0.0,
+        "recovery": {
+          "stdp": [
+            {
+              "images": 5,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 10,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 15,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 20,
+              "accuracy_percent": 0.0
+            }
+          ],
+          "astdp": [
+            {
+              "images": 5,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 10,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 15,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 20,
+              "accuracy_percent": 0.0
+            }
+          ],
+          "calcium": [
+            {
+              "images": 5,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 10,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 15,
+              "accuracy_percent": 0.0
+            },
+            {
+              "images": 20,
+              "accuracy_percent": 0.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "cpu_engine": {
+    "backend": "cpu",
+    "engine": "numpy 2.5.5",
+    "gpu": null,
+    "precision": "float64",
+    "integration": "fixed grid, exponential leak + jumps, dt=1 ms"
+  },
+  "checks": {
+    "stdp": {
+      "max_abs_weight_error": 6.661338147750939e-16,
+      "max_abs_threshold_error": 0.0,
+      "max_abs_masked_weight": 0.0,
+      "max_abs_column_sum_error": 7.105427357601002e-14
+    },
+    "astdp": {
+      "max_abs_weight_error": 6.661338147750939e-16,
+      "max_abs_threshold_error": 0.0,
+      "max_abs_masked_weight": 0.0,
+      "max_abs_column_sum_error": 7.105427357601002e-14
+    },
+    "calcium": {
+      "max_abs_weight_error": 6.661338147750939e-16,
+      "max_abs_threshold_error": 0.0,
+      "max_abs_masked_weight": 0.0,
+      "max_abs_column_sum_error": 7.105427357601002e-14
+    }
+  },
+  "max_abs_test_image_spike_count_error": 0.0,
+  "max_abs_baseline_weight_error": 4.440892098500626e-16,
+  "max_abs_calcium_vs_stdp_weight_difference": 0.10419188113601224,
+  "shared_mask": true,
+  "native_cli": {
+    "executable": "build/author/Release/network_studio_cli.exe",
+    "inputs_sha256": "d8162da058423e9d8ea41753d8d911479b4eca5b098ba44ebd216ca2afe1c9bf",
+    "config_sha256": "8076f0b8c79a9e79b98a114487868c575c112b0683272e8cc56b89e99eee7b02",
+    "implementation_sha256": "95f8e025b86b14e63c5ebbc1cc794b6affe194bd42b8ce89486be47f73c945e1",
+    "application_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+    "observations": {
+      "training_images": 100,
+      "evaluation_images": 170,
+      "input_spikes": 395899,
+      "output_spikes": 3519
+    },
+    "max_abs_test_image_spike_count_error": 0,
+    "max_abs_masked_weight": 0.0
+  },
+  "native_cli_400": {
+    "application_revision": "dfe3c2dc49ef49055b913618816922c7ded509c5",
+    "config": {
+      "format": "studio-mnist-1",
+      "preset": "smoke",
+      "backend": "genn",
+      "outputs": 400,
+      "seed": 1203,
+      "repeats": 1,
+      "bins": 80,
+      "peak_hz": 200,
+      "recovery_epochs": 1,
+      "calcium_control": false,
+      "device": 0
+    },
+    "config_sha256": "d1e873a93ad1e60859965fecde9622fd0603e547742bc77afdbca0cde44030e5",
+    "inputs_sha256": "d8162da058423e9d8ea41753d8d911479b4eca5b098ba44ebd216ca2afe1c9bf",
+    "implementation_sha256": "ea4f879fe42a4e0dd0d2152a2f2592efe548dd82d8cdd080e4f1b6c05c203094",
+    "topology": {
+      "sources": 784,
+      "adaptive_lif": 400,
+      "excitatory": 313600,
+      "lateral_inhibitory_no_self": 159600
+    },
+    "engine": {
+      "backend": "genn",
+      "engine": "pygenn 5.5.0",
+      "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+      "precision": "float64",
+      "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+      "build_or_cache_check_s": 51.90406319999602,
+      "load_s": 0.06326900003477931,
+      "cache_key": "0ff0afc712ed4b5055",
+      "cache_hit": false
+    },
+    "observations": {
+      "training_images": 80,
+      "evaluation_images": 130,
+      "input_spikes": 307161,
+      "output_spikes": 3867
+    },
+    "baseline_percent": 10.0,
+    "normalized": {
+      "mean_percent": 0.0,
+      "sample_sd_percent": null,
+      "n": 1
+    },
+    "table2_report": {
+      "stdp_one_epoch": {
+        "mean_percent": 0.0,
+        "sample_sd_percent": null,
+        "n": 1
+      },
+      "astdp_best_point": {
+        "mean_percent": 0.0,
+        "sample_sd_percent": null,
+        "n": 1
+      }
+    },
+    "max_test_spike_count_error": 0,
+    "max_final_weight_error": {
+      "stdp": 5.551115123125783e-16,
+      "astdp": 5.551115123125783e-16
+    },
+    "mask_sha256": "248149f4cecc98373e78245e8c247567bfae0a31a2169e6bd86913643a411105"
+  }
+}

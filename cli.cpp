@@ -1,4 +1,5 @@
 #include "io.h"
+#include "author_launcher.h"
 #include "analysis.h"
 #include "history_archive.h"
 #include "weight_analysis.h"
@@ -19,6 +20,7 @@ static double parse_number(const std::string& text) {
 }
 static int run_cli(int argc,char** argv) {
     try {
+        int author_exit=0;if(studio::author_cli(argc,argv,author_exit))return author_exit;
         int package_exit=0;if(studio::package_cli(argc,argv,package_exit))return package_exit;
         int weights_exit=0;if(studio::weights_cli(argc,argv,weights_exit))return weights_exit;
         int analysis_exit=0;if(studio::analysis_cli(argc,argv,analysis_exit))return analysis_exit;
@@ -29,7 +31,10 @@ static int run_cli(int argc,char** argv) {
         int compute_threads=1;std::filesystem::path archive;bool archive_append=false,archive_deliveries=false;size_t archive_rows=10000;
         for(int i=1;i<argc;++i) {
             std::string arg=argv[i];
+            if(arg=="--backend" && i+1<argc && std::string(argv[i+1])=="native"){++i;continue;}
             if(arg=="--help") {
+                std::cout<<"Author models: --devices | --config FILE --backend reference|genn --output NEW_DIR\n"
+                    "  --author --help for recording and devices; --experiment maze|mnist|scale; --author-editor\n";
                 std::cout<<"Animat: --animat-commands file.json; --animat-from seconds --animat-to seconds (statistics; full trajectory always exported)\n";
                 std::cout<<"Experiment packages: python experiment_package/package.py --help\n"
                     "  --package-build-info; --package-probe --config file|--resume file [--commands file --profile file --until end --threads mode --output NEW.json]\n"

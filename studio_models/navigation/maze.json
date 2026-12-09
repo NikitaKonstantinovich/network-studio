@@ -1,0 +1,33 @@
+{
+  "format": "studio-maze-1",
+  "name": "Навигация 10×10",
+  "mode": "paper-ode",
+  "protocol": "single",
+  "seed": 0,
+  "backend": "cpu",
+  "smoke_trials": 2,
+  "smoke_steps": 12,
+  "batch_size": 32,
+  "return_walls": [
+    40,
+    50,
+    60,
+    70,
+    80
+  ],
+  "window_ms": 1000,
+  "record_cells": [
+    0,
+    50,
+    85
+  ],
+  "record_trials": 1,
+  "astrocyte": {
+    "rhs_ca": "y",
+    "rhs_y": "(drive - 2*tau*y - ca)/(tau*tau)",
+    "tau": 22,
+    "amplitude": 110,
+    "threshold": 0.2,
+    "timer_windows": 100
+  }
+}

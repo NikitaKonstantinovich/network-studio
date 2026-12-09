@@ -22,9 +22,15 @@ bool records_synapse(const Config& c,int index) {
     return index>=0 && index<int(c.synapses.size()) &&
         (c.record_all || std::find(c.record_synapses.begin(),c.record_synapses.end(),index)!=c.record_synapses.end());
 }
+bool records_astro(const Config& c,int index,int coordinate) {
+    return (c.astrocytes.at(index).record_mask & (1 << coordinate)) != 0;
+}
 int recorded_dimension(const Config& c) {
+    int astro_columns=0;
+    for(int i=0;i<int(c.astrocytes.size());++i)
+        for(int k=0;k<7;++k)astro_columns+=records_astro(c,i,k);
     return int(4*(c.record_all?c.neurons.size():c.record_neurons.size())+
-               5*(c.record_all?c.synapses.size():c.record_synapses.size())+7*c.astrocytes.size());
+               5*(c.record_all?c.synapses.size():c.record_synapses.size())+astro_columns);
 }
 size_t planned_samples(double duration,double interval) {
     if(!std::isfinite(duration)||duration<0||!std::isfinite(interval)||interval<=0)return MaxSamples+1;
@@ -174,6 +180,7 @@ std::string validate(const Config& c) {
         }
     }
     for (const auto& a:c.astrocytes) {
+        if (a.record_mask<0 || a.record_mask>127) return "Astrocyte recording mask must be in 0..127.";
         if (!name_valid(a.name,64) || !range(a.px,0,1) || !range(a.py,0,1) ||
             !range(a.ip3,0,10) || !range(a.calcium,0,p[na::C_T]/(1+p[na::rho_A])) ||
             !range(a.h,0,1) || !range(a.threshold,1e-6,p[na::C_T]/(1+p[na::rho_A])) ||
@@ -396,12 +403,23 @@ void update_stdp_cached(const Synapse& s,StdpState& state,uint64_t pre,uint64_t 
 void update_synaptic_stdp(const Synapse& s,StdpState& state,uint64_t emitted,uint64_t arrived,uint64_t post,double dt,double rate) {
     update_stdp(s,state,s.stdp_timing==StdpTiming::Arrival ? arrived : emitted,post,dt,rate);
 }
-void derivative(const Config& c,const State& y,double midpoint,State& dy,const std::vector<StdpState>* plasticity,bool omit_synapse_kinetics,const std::vector<double>* held_inputs) {
+static std::vector<std::vector<int>> build_sic_targets(const Config& c) {
+    std::vector<std::vector<int>> targets(c.astrocytes.size());
+    for(const auto& synapse:c.synapses)
+        if(synapse.enabled && synapse.astro>=0)targets[synapse.astro].push_back(synapse.target);
+    for(auto& list:targets) {
+        std::sort(list.begin(),list.end());
+        list.erase(std::unique(list.begin(),list.end()),list.end());
+    }
+    return targets;
+}
+void derivative(const Config& c,const State& y,double midpoint,State& dy,const std::vector<StdpState>* plasticity,bool omit_synapse_kinetics,const std::vector<double>* held_inputs,const std::vector<std::vector<int>>* sic_targets) {
     if(y.size()!=size_t(dimension(c)))throw std::invalid_argument("State dimension does not match the network.");
     dy.assign(y.size(),0); const auto& p=c.parameters;
     std::array<double,MaxNeurons> input{};
     std::array<double,MaxAstrocytes> glutamate{};
-    std::array<std::array<bool,MaxNeurons>,MaxAstrocytes> contacts{};
+    const auto local_targets=sic_targets ? std::vector<std::vector<int>>{} : build_sic_targets(c);
+    const auto& targets=sic_targets ? *sic_targets : local_targets;
     for(int i=0;i<int(c.neurons.size());++i) input[i]=held_inputs?(*held_inputs)[i]:external_current(c,i,midpoint);
     {
     STUDIO_SCOPE(rhs_synapses);
@@ -419,7 +437,7 @@ void derivative(const Config& c,const State& y,double midpoint,State& dy,const s
         if(s.model==SynapseModel::ConductanceSTP)
             input[s.target]+=s.conductance*weight*y[b+2]*(s.reversal-y[s.target*4]);
         else input[s.target]+=weight*s.gain*y[b+2];
-        if(s.astro>=0) { glutamate[s.astro]+=s.spill*y[b+3]; contacts[s.astro][s.target]=true; }
+        if(s.astro>=0)glutamate[s.astro]+=s.spill*y[b+3];
     }
     }
     {
@@ -436,7 +454,7 @@ void derivative(const Config& c,const State& y,double midpoint,State& dy,const s
         dy[b+3]=p[na::O_2]*(q*(1-h)-ca*h);
         dy[b+4]=(1-y[b+4])/p[na::tau_A]; dy[b+5]=-p[na::Omega_G]*ga;
         dy[b+6]=p[na::O_G]*ga*(1-y[b+6])-p[na::Omega_S]*y[b+6];
-        if(a.feedback) for(int n=0;n<int(c.neurons.size());++n) if(contacts[i][n])
+        if(a.feedback) for(int n:targets[i])
             input[n]+=a.sic*ga/(p[na::K_SIC]+ga)*(p[na::E_syn]-y[n*4]);
     }
     for(const auto& g:c.gaps) {
@@ -584,6 +602,7 @@ Simulator::Simulator(const Config& c):config(c) {
     flow=numerical::Flow(state.size());
     if(c.astrocytes.empty())flow.nonlinear_prefix=c.neurons.size()*4;
     history.weights.resize(c.synapses.size());
+    sic_targets=build_sic_targets(c);
     outgoing.resize(c.neurons.size());
     incoming.resize(c.neurons.size());
     suggested_step=c.dt;
@@ -609,7 +628,7 @@ Simulator::Simulator(const Config& c):config(c) {
         }
     }
     for(int i=0;i<int(c.astrocytes.size());++i)
-        for(int k=0;k<7;++k)recorded_state.push_back(astro_offset(c,i)+k);
+        for(int k=0;k<7;++k)if(records_astro(c,i,k))recorded_state.push_back(astro_offset(c,i)+k);
     for(const auto& s:c.synapses)plasticity.push_back({s.weight,0,0});
     spikes.resize(c.neurons.size()); releases.resize(c.astrocytes.size());
     history.dropped_spikes.resize(spikes.size());history.dropped_releases.resize(releases.size());history.dropped_deliveries.resize(c.synapses.size());

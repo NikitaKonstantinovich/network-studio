@@ -1,0 +1,13 @@
+{
+  "format": "studio-scale-1",
+  "neurons": 10000,
+  "astrocytes": 1000,
+  "outdegree": 100,
+  "dt_ms": 1,
+  "steps": 1000,
+  "trials": 3,
+  "seed": 3070,
+  "stimulus_period_ms": 50,
+  "weight_initial": 0.01,
+  "precision": "float64"
+}

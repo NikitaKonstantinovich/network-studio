@@ -563,6 +563,11 @@ int main() {
         State extended=initial_state(c);std::copy(y.begin(),y.begin()+12,extended.begin());
         extended[astro_offset(c,0)+5]=1;derivative(c,extended,0,with);
         require(std::abs(with[8]-without[8])<1e-12,"SIC was counted twice for the same astrocyte-target pair.");
+        extended[syn_offset(c,0)+3]=1;
+        extended[syn_offset(c,int(c.synapses.size())-1)+3]=1;
+        derivative(c,extended,0,with);
+        require(std::abs(with[astro_offset(c,0)]-2*c.parameters[na::O_N]*c.synapses[0].spill)<1e-14,
+                "Parallel contacts must both contribute spillover.");
         c=preset(0);c.duration=6;c.sample=.001;auto coarse=run(c);c.dt/=2;auto fine=run(c);
         require(std::abs(coarse.state[astro_offset(coarse.config,0)+2]-fine.state[astro_offset(fine.config,0)+2])<.001,"Calcium does not converge under dt refinement.");
         for(size_t i=0;i<coarse.spikes.size();++i)require(std::abs(double(coarse.spikes[i])-double(fine.spikes[i]))<=1,"Spike counts do not converge.");

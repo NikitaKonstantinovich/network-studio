@@ -1,0 +1,80 @@
+"""Network Studio experiment B. See digits/README.md for the numerical protocol."""
+import argparse
+import json
+from pathlib import Path
+import sys
+import subprocess
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--config", type=Path)
+    p.add_argument("--preset", choices=("smoke", "full"))
+    p.add_argument("--outputs", type=int, choices=(225, 400))
+    p.add_argument("--seed", type=int)
+    p.add_argument("--device", type=int, help="NVIDIA GPU index")
+    p.add_argument("--backend", choices=("cpu", "genn"))
+    p.add_argument("--repeats", type=int)
+    p.add_argument("--data", type=Path, help="Directory containing the four original IDX .gz archives")
+    p.add_argument("--download", action="store_true", help="Download missing MNIST archives and verify their hashes")
+    p.add_argument("--inputs", type=Path, help="Replay a completed run directory with its schedule and damage masks")
+    p.add_argument("--validate", action="store_true", help="Validate protocol and selected engine without running")
+    p.add_argument("--output", type=Path)
+    a = p.parse_args(argv)
+    try:
+        if __package__:
+            from .digits.protocol import run
+        else:
+            from digits.protocol import run
+        if a.inputs and a.inputs.is_file():
+            a.inputs = a.inputs.parent
+        config_path = a.config or ((a.inputs / "config.json") if a.inputs else None)
+        if not config_path:
+            config_path = Path(__file__).parent / "digits" / ((a.preset or "smoke") + ".json")
+        config = json.loads(config_path.read_text(encoding="utf-8-sig"))
+        if config.get("format") != "studio-mnist-1":
+            raise ValueError("Expected studio-mnist-1 config")
+        for name in ("preset", "outputs", "seed", "backend", "repeats", "device"):
+            if getattr(a, name) is not None:
+                config[name] = getattr(a, name)
+        for name in ("seed", "repeats", "outputs", "recovery_epochs", "bins"):
+            if type(config.get(name)) is not int:
+                raise ValueError(f"Invalid integer in {name}")
+        if (config["seed"] < 0 or config["repeats"] < 1 or config["outputs"] not in (225,400)
+                or config["preset"] not in ("smoke","full") or config["recovery_epochs"] < 1
+                or config["bins"] < 1 or not 0 < config["peak_hz"] <= 1000
+                or config["backend"] not in ("cpu","genn") or type(config["calcium_control"]) is not bool):
+            raise ValueError("Invalid MNIST configuration; see digits/smoke.json")
+        if a.inputs:
+            previous = json.loads((a.inputs / "config.json").read_text(encoding="utf-8"))
+            if any(v != previous.get(k) for k, v in config.items() if k not in ("backend","device","astro_model","calcium_control")):
+                raise ValueError("Replay configuration differs from recorded experiment")
+        if config.get("baseline_selection", "last_epoch") not in ("last_epoch", "best_epoch_end"):
+            raise ValueError("Unknown baseline_selection")
+        if type(config.get("device", 0)) is not int or config.get("device", 0) < 0:
+            raise ValueError("device must be a nonnegative GPU index")
+        if config["calcium_control"]:
+            if __package__:
+                from .digits.feedback import Feedback
+            else:
+                from digits.feedback import Feedback
+            Feedback(config["astro_model"])
+        if a.validate:
+            if config["backend"] == "genn":
+                from pygenn import cuda_backend
+                subprocess.run(["nvidia-smi", "-i", str(config.get("device", 0)), "--query-gpu=name", "--format=csv,noheader"], check=True, capture_output=True)
+            print(json.dumps({"valid": True, "backend": config["backend"], "precision": "float64",
+                              "dt_ms": 1, "image_ms": config["bins"], "outputs": config["outputs"]}))
+            return 0
+        if a.output is None:
+            raise ValueError("--output is required for simulation")
+        summary = run(config, a.output, a.data, a.download, a.inputs)
+        print(json.dumps({"output": str(a.output.resolve()), "baseline_percent": summary["baseline_percent"],
+                          **summary["table2_report"]}, ensure_ascii=True))
+    except (OSError, ValueError, ImportError, RuntimeError, KeyError, subprocess.CalledProcessError) as exc:
+        p.exit(2, f"MNIST: {exc}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

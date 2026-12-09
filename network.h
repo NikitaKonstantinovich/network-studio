@@ -55,6 +55,7 @@ struct Astrocyte {
     double px = 0.5, py = 0.8, ip3 = 0.16, calcium = 0.1, h = 0.9;
     double threshold = 0.2, alpha = 0.8, sic = 0.02;
     bool feedback = true;
+    int record_mask = 127; // Bits in state order; old files record all seven.
 };
 struct Synapse {
     int source = 0, target = 1, astro = -1;
@@ -200,6 +201,7 @@ int dimension(const Config& c);
 bool records_neuron(const Config& c,int index);
 bool records_synapse(const Config& c,int index);
 // Number of stored scalar columns, including selected synaptic weights.
+bool records_astro(const Config& c, int index, int coordinate);
 int recorded_dimension(const Config& c);
 // Includes t=0 and a final off-grid sample; saturates at MaxSamples+1.
 size_t planned_samples(double duration, double interval);
@@ -232,7 +234,8 @@ std::string validate_experiment(const Config& c);
 double next_input_boundary(const Config& c,double time,double limit);
 void derivative(const Config& c, const State& y, double midpoint, State& dy,
                 const std::vector<StdpState>* plasticity = nullptr,
-                bool omit_synapse_kinetics = false,const std::vector<double>* held_inputs=nullptr);
+                bool omit_synapse_kinetics = false,const std::vector<double>* held_inputs=nullptr,
+                const std::vector<std::vector<int>>* sic_targets=nullptr);
 struct Event { double time; int index; bool astro; };
 struct Delivery { double t_emit, t_arrival; int synapse; };
 struct RecentActivity {
@@ -382,7 +385,7 @@ private:
     double kinetic_step_limit() const;
     bool physical(const State& value) const;
     double parallel_error_norm(const State& old,const State& next,const State& full) const;
-    std::vector<std::vector<int>> outgoing;
+    std::vector<std::vector<int>> outgoing, sic_targets;
     std::vector<int> recorded_state, recorded_weights;
     uint64_t next_sample = 1;
     void append_protocol(const std::string& name,bool cleared=false);

@@ -6,6 +6,7 @@
 #include <commdlg.h>
 #include <wrl/client.h>
 #include "gui.h"
+#include "author_launcher.h"
 #include "history_archive.h"
 #include "imgui_internal.h"
 #include "implot.h"
@@ -109,10 +110,12 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
     double display_hz=10;
     std::wstring compute_threads_option=L"1",benchmark_until_option;
     std::filesystem::path smoke,benchmark,runner_close,config_path,checkpoint_path,workspace_path,results_path;int smoke_preset=0;bool animat_smoke=false,weights_smoke=false,analysis_smoke=false,archive_smoke=false;bool smoke_wizard=false,viewport_smoke=false,plot_demo=false,field_smoke=false,experiment_smoke=false,stimulator_smoke=false;
+    std::filesystem::path author_smoke;
     bool layout_smoke=false,results_smoke=false;
     std::vector<std::filesystem::path> weight_smoke_inputs;
     for(int i=1;i<argc;++i) {
         if(std::wstring(args[i])==L"--smoke"&&i+1<argc)smoke=args[++i];
+        else if(std::wstring(args[i])==L"--author-smoke"&&i+1<argc)author_smoke=args[++i];
         else if(std::wstring(args[i])==L"--results"&&i+1<argc)results_path=args[++i];
         else if(std::wstring(args[i])==L"--results-smoke"&&i+2<argc){smoke=args[++i];results_path=args[++i];results_smoke=true;}
         else if(std::wstring(args[i])==L"--layout-smoke"&&i+1<argc){smoke=args[++i];layout_smoke=true;}
@@ -207,7 +210,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
         }
         // A command-line configuration must fail explicitly rather than silently
         // running the default experiment when reading the requested file fails.
-        if(!config_path.empty())app.replace(studio::load_config(config_path));
+        if(!config_path.empty()) {
+            if(studio::is_author_document(config_path))studio::open_author_editor(config_path);
+            else app.replace(studio::load_config(config_path));
+        }
         if(!checkpoint_path.empty()) {
             // Validate before changing the GUI; startup failures are explicit.
             if(!app.restore_state(checkpoint_path))throw std::runtime_error(app.status);
@@ -276,6 +282,10 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
         const auto benchmark_begin=std::chrono::steady_clock::now();
         if(!benchmark.empty()){studio::RunnerCommand c;c.kind=studio::RunnerCommand::Kind::RunTo;c.value=benchmark_target;app.command(std::move(c));}
         else if(!runner_close.empty())app.run();
+        if(!author_smoke.empty()) {
+            studio::verify_author_editor(author_smoke);
+            done=true;
+        }
         while(!done) {
             if(layout_smoke&&frames%4==0) {
                 const int widths[]={1920,1366,1024,800,800,1280,1920},heights[]={1080,768,768,600,600,800,1080};
@@ -536,6 +546,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
         result=1;
         if(!runner_close.empty()){std::filesystem::create_directories(runner_close);std::ofstream log(runner_close/L"error.txt");log<<e.what();}
         else if(!benchmark.empty()){std::filesystem::create_directories(benchmark);std::ofstream log(benchmark/L"error.txt");log<<e.what();}
+        else if(!author_smoke.empty()){std::filesystem::create_directories(author_smoke);std::ofstream(author_smoke/L"native-error.txt")<<e.what();}
         else if(smoke.empty())MessageBoxA(hwnd,e.what(),"Network Studio",MB_OK|MB_ICONERROR);
         else {std::filesystem::create_directories(smoke);std::ofstream log(smoke/L"error.txt");log<<e.what();}
     }

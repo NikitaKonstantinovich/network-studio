@@ -293,7 +293,7 @@ bool Simulator::step_impl() {
     // checkpoint restore and Simulator moves require no serialized cache state.
     flow.rhs=[this](const State& y,State& dy){
         if(compact_network)compact_derivative(y,dy);
-        else derivative(config,y,held_input_time,dy,&plasticity,flow.nonlinear_prefix!=0,&held_inputs);
+        else derivative(config,y,held_input_time,dy,&plasticity,flow.nonlinear_prefix!=0,&held_inputs,&sic_targets);
     };
     flow.exact=[this](const State& y,double h,State& out){exact_flow(y,h,out);};
     flow.error_norm={};

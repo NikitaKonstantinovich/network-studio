@@ -51,6 +51,7 @@ static std::vector<Config> fixtures() {
     c=all[2];c.name="checkpoint_selective_mixed";c.record_all=false;c.record_neurons={1};c.record_synapses={};
     Neuron hh;hh.name="HH hidden";hh.amplitude=0;hh.current=12;c.neurons.push_back(hh);
     c.astrocytes.push_back(Astrocyte{});c.astrocytes[0].threshold=.100001;c.astrocytes[0].ip3=.8;c.parameters[na::O_P]=0;
+    c.astrocytes[0].record_mask=(1<<2)|(1<<6);
     c.synapses[0].astro=0;
     Synapse stp;stp.source=2;stp.target=0;stp.astro=0;c.synapses.push_back(stp);
     c.sample=.00015;all.push_back(c);

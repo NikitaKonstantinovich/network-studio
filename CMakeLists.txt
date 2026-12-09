@@ -45,10 +45,11 @@ foreach(source animat_examples.cpp animat_types.h field_settings.h animat.h anim
 endforeach()
 string(SHA256 CHECKPOINT_BUILD_ID "${CHECKPOINT_SIGNATURE}")
 write_generated("${CMAKE_CURRENT_BINARY_DIR}/checkpoint_build.h" "#define STUDIO_CHECKPOINT_BUILD_ID \"${CHECKPOINT_BUILD_ID}\"\n")
-add_library(network_core animat.cpp animat_examples.cpp animat_state.cpp animat_analysis.cpp weight_field.cpp activity_field.cpp network.cpp stimulator.cpp experiment.cpp analysis.cpp integrator.cpp numerics/worker_pool.cpp io.cpp checkpoint.cpp history_archive.cpp archive_analysis.cpp generator.cpp "${CMAKE_CURRENT_BINARY_DIR}/json_standalone.cpp")
+add_library(network_core author_launcher.cpp animat.cpp animat_examples.cpp animat_state.cpp animat_analysis.cpp weight_field.cpp activity_field.cpp network.cpp stimulator.cpp experiment.cpp analysis.cpp integrator.cpp numerics/worker_pool.cpp io.cpp checkpoint.cpp history_archive.cpp archive_analysis.cpp generator.cpp "${CMAKE_CURRENT_BINARY_DIR}/json_standalone.cpp")
 target_include_directories(network_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_include_directories(network_core PRIVATE "${VENDOR}/json")
 target_include_directories(network_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(network_core PRIVATE STUDIO_MODELS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/studio_models")
 if(STUDIO_PROFILE)
     target_compile_definitions(network_core PUBLIC STUDIO_PROFILE)
 endif()
@@ -75,6 +76,11 @@ endif()
 add_executable(network_studio_cli cli.cpp analysis_cli.cpp weight_cli.cpp package_cli.cpp)
 target_include_directories(network_studio_cli PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(network_studio_cli PRIVATE network_core studio_weights)
+add_custom_target(studio_model_assets
+    COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}" "-DDEST=$<TARGET_FILE_DIR:network_studio_cli>/studio_models"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/studio_models/install.cmake"
+    VERBATIM)
+add_dependencies(network_studio_cli studio_model_assets)
 add_executable(network_studio_error_norm_tests performance/20261020_lab6/error_norm_tests.cpp)
 target_link_libraries(network_studio_error_norm_tests PRIVATE network_core)
 add_test(NAME error_norm_bitwise COMMAND network_studio_error_norm_tests)
@@ -105,6 +111,11 @@ set_tests_properties(neuroanimat_process_resume PROPERTIES FIXTURES_REQUIRED ani
 set_tests_properties(neuroanimat neuroanimat_process_prepare neuroanimat_process_resume PROPERTIES TIMEOUT 120)
 find_package(Python3 3.10 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME author_reference_equations COMMAND "${Python3_EXECUTABLE}" -B -X utf8
+        "${CMAKE_CURRENT_SOURCE_DIR}/studio_models/verify_models.py")
+    add_test(NAME author_cli_and_selective_history COMMAND "${Python3_EXECUTABLE}" -B -X utf8
+        "${CMAKE_CURRENT_SOURCE_DIR}/studio_models/verify_cli.py" "$<TARGET_FILE:network_studio_cli>"
+        "${CMAKE_CURRENT_BINARY_DIR}/author-cli")
     add_test(NAME integration_method_cli COMMAND "${Python3_EXECUTABLE}" -X utf8
         "${CMAKE_CURRENT_SOURCE_DIR}/performance/20261021_methods/verify_cli.py"
         --cli "$<TARGET_FILE:network_studio_cli>" --work "${CMAKE_CURRENT_BINARY_DIR}/method-cli")
@@ -232,6 +243,7 @@ if(WIN32)
     add_executable(network_studio WIN32 main.cpp test_hooks_stub.cpp
         "${VENDOR}/imgui/backends/imgui_impl_win32.cpp"
         "${VENDOR}/imgui/backends/imgui_impl_dx11.cpp")
+    add_dependencies(network_studio studio_model_assets)
     target_link_libraries(network_studio PRIVATE studio_gui d3d11 dxgi d3dcompiler windowscodecs ole32 comdlg32 shell32 dwmapi)
     add_test(NAME weight_snapshots_win32_dx11 COMMAND ${CMAKE_COMMAND}
         "-DGUI=$<TARGET_FILE:network_studio>" "-DWORK=${CMAKE_CURRENT_SOURCE_DIR}/verification/weight_snapshots_20261020/native"

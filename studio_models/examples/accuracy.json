@@ -1,0 +1,233 @@
+{
+  "zero_and_fractional_delay_counts": [
+    0.0,
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    4.0
+  ],
+  "staged_checkpoint": {
+    "tick": 200,
+    "stage": "slow",
+    "x": 0.41561899101165495,
+    "expected": 0.4156189910116579
+  },
+  "decay_abs_error_at_20ms": {
+    "0.2": 0.0018470998982127451,
+    "0.1": 0.0009216194452749682,
+    "0.05": 0.00046032891075736826
+  },
+  "simultaneous_stdp_weight": 0.474625,
+  "lif_max_abs_between_reset_mV": 0.022943968395503944,
+  "lif_period_analytic_ms": 18.3258146374831,
+  "lif_grid_emission_times_ms": [
+    18.3,
+    36.6,
+    54.900000000000006,
+    73.2,
+    91.5,
+    109.80000000000001
+  ],
+  "calcium_abs_error_at_20ms": 0.0002182645456275667,
+  "edited_rhs_comparison": [
+    0.2316761745530421,
+    0.45399835875871575
+  ],
+  "configuration_sha256": "f6de3a86b411546fdda55779e480cc9a776445007e575a6125c0c566dfe1f04e",
+  "fixed_grid_refinement": [
+    {
+      "dt_ms": 0.2,
+      "ca": 0.23172683752402173,
+      "weight": 0.39481076653981295,
+      "events": {
+        "preCells": 6,
+        "postCells": 4,
+        "contacts": 20,
+        "glia": 1
+      }
+    },
+    {
+      "dt_ms": 0.1,
+      "ca": 0.2316761745530421,
+      "weight": 0.38579070630151313,
+      "events": {
+        "preCells": 6,
+        "postCells": 4,
+        "contacts": 20,
+        "glia": 1
+      }
+    },
+    {
+      "dt_ms": 0.05,
+      "ca": 0.23135368525724723,
+      "weight": 0.38854182994505304,
+      "events": {
+        "preCells": 6,
+        "postCells": 4,
+        "contacts": 20,
+        "glia": 1
+      }
+    },
+    {
+      "dt_ms": 0.025,
+      "ca": 0.23150670450076197,
+      "weight": 0.38719901228955717,
+      "events": {
+        "preCells": 6,
+        "postCells": 4,
+        "contacts": 20,
+        "glia": 1
+      }
+    }
+  ],
+  "cuda_zero_and_fractional_delay_counts": [
+    0.0,
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    4.0
+  ],
+  "original": {
+    "max_abs_gpu_vs_reference": 1.7763568394002505e-15,
+    "open": {
+      "ok": true,
+      "cache_key": "5d71fb4e6f1805494009849cf8fff4637bbb11c7c7694f34c137c0971afd80be",
+      "engine_version": "5.5.0",
+      "architecture": "sm_86",
+      "device": "NVIDIA GeForce RTX 3070",
+      "compile_s": 0.36891460011247545,
+      "load_s": 0.023890600074082613,
+      "cache_hit": true,
+      "time_ms": 0.0,
+      "step": 0,
+      "samples": {
+        "preCells[0].v": 0.0,
+        "postCells[0].v": 0.0,
+        "contacts[0].g": 0.0,
+        "contacts[0].w": 0.4,
+        "glia[0].trace": 0.0,
+        "glia[0].ca": 0.0
+      },
+      "events": {
+        "preCells": 0,
+        "postCells": 0,
+        "contacts": 0,
+        "glia": 0
+      },
+      "stage": null,
+      "stage_index": -1
+    },
+    "final": {
+      "ok": true,
+      "time_ms": 120.0,
+      "step": 1200,
+      "samples": {
+        "preCells[0].v": 10.006803090331669,
+        "postCells[0].v": 9.229742803632046,
+        "contacts[0].g": 0.06014291211938902,
+        "contacts[0].w": 0.38579070630151313,
+        "glia[0].trace": 0.26931310015643567,
+        "glia[0].ca": 0.2316761745530421
+      },
+      "events": {
+        "preCells": 6,
+        "postCells": 4,
+        "contacts": 20,
+        "glia": 0
+      },
+      "compute_s": 0.01973319996614009,
+      "download_s": 0.0004491000436246395,
+      "stage": null,
+      "stage_index": -1
+    },
+    "snapshots": 25
+  },
+  "edited": {
+    "max_abs_gpu_vs_reference": 3.552713678800501e-15,
+    "open": {
+      "ok": true,
+      "cache_key": "901d341592c2c65ada40217309e9c01c211acee9f4b486854894536aaf10d697",
+      "engine_version": "5.5.0",
+      "architecture": "sm_86",
+      "device": "NVIDIA GeForce RTX 3070",
+      "compile_s": 0.44466519996058196,
+      "load_s": 0.023767099948599935,
+      "cache_hit": true,
+      "time_ms": 0.0,
+      "step": 0,
+      "samples": {
+        "preCells[0].v": 0.0,
+        "postCells[0].v": 0.0,
+        "contacts[0].g": 0.0,
+        "contacts[0].w": 0.4,
+        "glia[0].trace": 0.0,
+        "glia[0].ca": 0.0
+      },
+      "events": {
+        "preCells": 0,
+        "postCells": 0,
+        "contacts": 0,
+        "glia": 0
+      },
+      "stage": null,
+      "stage_index": -1
+    },
+    "final": {
+      "ok": true,
+      "time_ms": 120.0,
+      "step": 1200,
+      "samples": {
+        "preCells[0].v": 10.006803090331669,
+        "postCells[0].v": 0.46713058377030736,
+        "contacts[0].g": 0.06222718820614449,
+        "contacts[0].w": 0.47532322815979033,
+        "glia[0].trace": 0.2759217442797082,
+        "glia[0].ca": 0.4539983587587157
+      },
+      "events": {
+        "preCells": 6,
+        "postCells": 5,
+        "contacts": 20,
+        "glia": 0
+      },
+      "compute_s": 0.02040779998060316,
+      "download_s": 0.0003400000277906656,
+      "stage": null,
+      "stage_index": -1
+    },
+    "snapshots": 25
+  },
+  "staged_cuda_max_error": 5.551115123125783e-17,
+  "float32_max_error_by_channel": {
+    "preCells[0].v": 6.126075090762129e-06,
+    "postCells[0].v": 3.6574646493647833e-06,
+    "contacts[0].g": 4.614049403661724e-08,
+    "contacts[0].w": 3.042298835076451e-08,
+    "glia[0].trace": 6.42280360563241e-08,
+    "glia[0].ca": 1.225303844498704e-07
+  },
+  "cached_dynamic_parameter_event_counts": [
+    6,
+    8
+  ],
+  "settings": {
+    "format": "studio-author-1",
+    "backend_reference": "scalar FP64 Euler",
+    "seed": 42,
+    "dt_ms": 0.1,
+    "duration_ms": 120,
+    "channels": 6,
+    "snapshots": 25,
+    "precision_tested": [
+      "float64",
+      "float32"
+    ],
+    "admissible_max_abs_error_fp64": 1e-09,
+    "admissible_max_abs_error_fp32": 0.001,
+    "application_engine_sha256": "bcb8499a5791aa0cf834e99074233c09d2fd8dbde9c42094c3d272a07143484a"
+  }
+}

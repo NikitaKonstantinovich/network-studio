@@ -1,0 +1,13 @@
+{
+  "format": "studio-mnist-1",
+  "preset": "full",
+  "backend": "genn",
+  "outputs": 225,
+  "seed": 1203,
+  "repeats": 5,
+  "bins": 250,
+  "peak_hz": 128,
+  "recovery_epochs": 2,
+  "calcium_control": false,
+  "baseline_selection": "best_epoch_end"
+}
