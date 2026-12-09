@@ -8,7 +8,7 @@ import time
 
 import numpy as np
 
-from . import event_plasticity
+from . import event_plasticity, genn_graph
 from .network import INPUTS, q98
 
 
@@ -23,7 +23,7 @@ def read(var, shape):
 
 
 class GennNetwork:
-    def __init__(self, n, bins, directory, feedback=None, device_id=0, *, dense_reference=True):
+    def __init__(self, n, bins, directory, feedback=None, device_id=0, *, dense_reference=True, cuda_graph=False):
         try:
             from pygenn import (GeNNModel, create_neuron_model, create_weight_update_model,
                                 init_weight_update, init_postsynaptic)
@@ -42,7 +42,7 @@ class GennNetwork:
         astro_code = feedback.gpu_code() if feedback else ""
         self.astro_initial = {"a_" + k: v for k,v in feedback.t.initial.items()} if feedback else {}
         source = Path(__file__).read_bytes() + Path(event_plasticity.__file__).read_bytes()
-        key = hashlib.sha256(source + repr((dense_reference, version, device, n, bins, "fp64",
+        key = hashlib.sha256(source + genn_graph.fingerprint().encode() + repr((dense_reference, version, device, device_id, n, bins, "fp64",
                              compiler, astro_code, self.astro_initial)).encode()).hexdigest()[:18]
         model = GeNNModel("double", "MNIST" + key, backend="cuda",
                           device_select_method=cuda_backend.DeviceSelect.MANUAL, manual_device_id=device_id)
@@ -123,19 +123,61 @@ class GennNetwork:
         model.add_synapse_population("Lateral", "DENSE", self.lif, self.lif,
             init_weight_update(inhibition), init_postsynaptic("DeltaCurr"))
         cache = Path(directory).resolve() / key
+        self._stock_root = cache
+        self._graph_root = None
+        self._graph = None
+        self._graph_strict = cuda_graph is True
+        graph_requested = (os.environ.get("NETWORK_STUDIO_MNIST_GRAPH","1")!="0" if cuda_graph is None else cuda_graph)
+        supported = (os.name=="nt" and version=="5.5.0" and n in (225,400) and bins==250
+                     and feedback is None and dense_reference)
+        if self._graph_strict and not supported:
+            raise ValueError("MNIST CUDA Graph requires Windows, PyGeNN 5.5.0, a dense 225/400-output model, 250 bins and no ODE feedback")
+        self.info = {"backend":"genn","engine":"pygenn "+version,"gpu":device,
+                     "precision":"float64","integration":"fixed grid, exponential leak + jumps, dt=1 ms",
+                     "cache_key":key,"weight_updates":"dense_reference" if dense_reference else "spike_events",
+                     "cuda_graph":{"enabled":False,"reason":"disabled" if not graph_requested else "unsupported configuration"}}
         with build_lock(cache):
-            marker = cache / "complete"
-            hit = marker.is_file() and marker.read_text() == key
+            marker = cache/"complete"
+            hit = marker.is_file() and marker.read_text()==key
             t0 = time.perf_counter()
-            model.build(path_to_model=str(cache), never_rebuild=hit, always_rebuild=not hit)
+            model.build(path_to_model=str(cache),never_rebuild=hit,always_rebuild=not hit)
+            if graph_requested and supported:
+                try:
+                    self._graph_root, identity = genn_graph.build_sidecar(model,cache,dense_reference)
+                    self.info["cuda_graph"] = dict(identity,enabled=False)
+                except (ValueError,OSError,RuntimeError,AttributeError,ImportError) as exc:
+                    if self._graph_strict: raise
+                    self.info["cuda_graph"] = {"enabled":False,"reason":str(exc)}
             t1 = time.perf_counter()
-            model.load()
+            self.restore()
             marker.write_text(key)
-        self.info = {"backend": "genn", "engine": "pygenn " + version, "gpu": device,
-                     "precision": "float64", "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
-                     "build_or_cache_check_s": t1 - t0, "load_s": time.perf_counter() - t1,
-                     "cache_key": key, "cache_hit": hit,
-                     "weight_updates": "dense_reference" if dense_reference else "spike_events"}
+        self.info.update(cache_hit=hit,build_or_cache_check_s=t1-t0,load_s=time.perf_counter()-t1)
+
+    def suspend(self):
+        """Release graph nodes before the GeNN arrays referenced by their kernel parameters."""
+        if self._graph is not None:
+            self._graph.close()
+            self._graph = None
+        self.model.unload()
+
+    def restore(self):
+        """Allocate a new runtime and capture kernels bound to its actual device pointers."""
+        # PyGeNN 5.5 Runtime takes its generated runner directory from this attribute in load().
+        self.model._path_to_model = str(self._graph_root or self._stock_root)
+        self.model.load()
+        if self._graph_root is not None:
+            try:
+                self._graph = genn_graph.ImageGraph(self.model,self._graph_root)
+            except (OSError,RuntimeError,AttributeError) as exc:
+                self.model.unload()
+                if self._graph_strict: raise
+                self._graph_root = None
+                self.model._path_to_model = str(self._stock_root)
+                self.model.load()
+                self.info["cuda_graph"].update(enabled=False,reason=str(exc))
+            else:
+                self.info["cuda_graph"].update(enabled=True,nodes=self._graph.nodes,
+                                               capture_s=self._graph.capture_seconds)
 
     def present(self, spikes, weights, theta, mask, rule):
         if spikes.shape != (self.bins, INPUTS):
@@ -156,8 +198,12 @@ class GennNetwork:
                 push(var, self.astro_initial.get(name, 0))
         push(self.feed.vars["w"], weights)
         push(self.feed.vars["alive"], mask)
-        for frame in range(self.bins + 1):
-            self.model.step_time()
+        if self._graph is None:
+            for frame in range(self.bins + 1):
+                self.model.step_time()
+        else:
+            # A launch can have partially advanced device state. Propagate runtime errors.
+            self._graph.advance(self.model)
         if rule:
             weights[...] = read(self.feed.vars["w"], weights.shape)
             theta[...] = read(self.lif.vars["theta"], theta.shape)

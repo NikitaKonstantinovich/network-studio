@@ -235,6 +235,17 @@ def markdown(report):
             lines.append(f"| {LABELS[key]} | {pair(r['mean_percent'],r['sample_sd_percent'])} | "
                          f"{pair(r['paper_mean'],r['paper_sd'])} | {fmt(r['mean_difference_pp'])} |")
         if run["completed_repeats"]:
+            curve = run["equal_budget"]
+            differences = [point["difference_pp"]["mean_percent"] for point in curve]
+            positive = sum(d > 1e-10 for d in differences)
+            negative = sum(d < -1e-10 for d in differences)
+            equal = len(curve) - positive - negative
+            greatest = max(curve, key=lambda point: abs(point["difference_pp"]["mean_percent"]))
+            lines += ["", f"На {len(curve)} одинаковых бюджетах средняя точность A-STDP выше STDP в {positive} точках, "
+                      f"ниже в {negative}, совпадает в {equal}. При {curve[-1]['images']} изображениях разность "
+                      f"A-STDP − STDP составила {fmt(differences[-1])} п.п. Наибольшая по модулю разность "
+                      f"составила {fmt(greatest['difference_pp']['mean_percent'])} п.п. при {greatest['images']} изображениях.",
+                      "", f"![Точность STDP и A-STDP, {n} выходов](recovery-{n}.svg)"]
             lines += ["","При одинаковом числе обучающих изображений разность A-STDP − STDP рассчитана внутри каждой пары.",
                  "","| Изображений | STDP | A-STDP | Разность, п.п. |","|---:|---:|---:|---:|"]
             for row in run["equal_budget"]:
@@ -276,6 +287,18 @@ def main(argv=None):
         report = {"format":"studio-mnist-full-report-1","status":"complete" if complete else "intermediate",
                   "source":PAPER,"runs":runs}
         args.output.mkdir(parents=True,exist_ok=True)
+        from .curves import plot
+        for run in runs:
+            if run["completed_repeats"]:
+                curves = {rule: [{"images": row["images"], "mean_percent": row[rule]["mean_percent"]}
+                                 for row in run["equal_budget"]] for rule in ("stdp", "astdp")}
+                n = run["outputs"]
+                target = args.output / f"recovery-{n}.svg"
+                with tempfile.TemporaryDirectory(dir=args.output) as temporary:
+                    figure = Path(temporary) / target.name
+                    plot(figure, curves, run["table2"]["normalized"]["mean_percent"],
+                         f"Восстановление MNIST · {n} выходов · повторов {run['completed_repeats']}")
+                    os.replace(figure, target)
         replace_file(args.output/"report.md",markdown(report))
         replace_file(args.output/"report.json",json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n")
     except (OSError,ValueError,KeyError,TypeError) as exc:

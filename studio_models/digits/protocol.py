@@ -86,18 +86,29 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every):
         atomic_npz(out / "inputs.npz", **plan, mnist_train_ids=train_ids, mnist_test_ids=test_ids)
     from .feedback import Feedback
     feedback = Feedback(config["astro_model"]) if config["calcium_control"] else None
+    frozen = None
     if config["backend"] == "genn":
+        from .frozen import FrozenEvaluation
         from .genn_network import GennNetwork
-        engine = GennNetwork(n, bins, ROOT / "build/mnist-genn", feedback, config.get("device",0))
+        device = config.get("device", 0)
+        cache = ROOT / "build/mnist-genn"
+        engine = GennNetwork(n, bins, cache, feedback, device,
+                             cuda_graph=None if config["preset"] == "full" else False)
+        frozen = FrozenEvaluation(engine, n, bins, cache, device)
+        engine.info["evaluation"] = frozen.info
     else:
         engine = Reference(n, bins, feedback=feedback)
+    engine_identity = {k:v for k,v in engine.info.items()
+                       if k not in ("build_or_cache_check_s", "load_s", "cache_hit")}
+    if "cuda_graph" in engine_identity:
+        # Capture time is a measurement. Kernel identity and algorithm stay in the checkpoint.
+        engine_identity["cuda_graph"] = {k:v for k,v in engine_identity["cuda_graph"].items() if k != "capture_s"}
     identity = {"format":"studio-mnist-1-image-checkpoint", "config_sha256":digest(out/"config.json"),
                 "inputs_sha256":digest(out/"inputs.npz"), "implementation":implementation_hash(),
                 "replay_directory":str(inputs) if inputs else None,
                 "replay_summary_sha256":digest(inputs/"summary.json") if inputs else None,
                 "dataset":CHECKSUMS if config["preset"] == "full" else digest(Path(__file__).with_name("mnist-smoke.npz")),
-                "numpy":np.__version__, "engine":{k:v for k,v in engine.info.items() if k not in
-                           ("build_or_cache_check_s","load_s","cache_hit")}}
+                "numpy":np.__version__, "engine":engine_identity}
     choose_best = config.get("baseline_selection", "last_epoch") == "best_epoch_end"
     rules = ["stdp", "astdp"] + (["calcium"] if config["calcium_control"] else [])
     total_images = (2 * len(train) + (2 if choose_best else 1) * (len(train) + len(test))
@@ -115,7 +126,26 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every):
             if rule:
                 normalize(weights, mask)
             return int(spikes.sum()), counts
-        return journal.images(label or stage,len(ids),weights,theta,rule,obs,calculate)
+        if rule is not None or frozen is None:
+            return journal.images(label or stage,len(ids),weights,theta,rule,obs,calculate)
+
+        def calculate_batch(first, stop):
+            if not frozen.loaded:
+                frozen.start(weights, theta, mask)
+            rasters = np.empty((stop - first, bins, 784), dtype=bool)
+            for slot, row in enumerate(range(first, stop)):
+                rasters[slot] = encode(images[ids[row]], seeds[row], bins, config["peak_hz"])
+            if frozen.loaded:
+                output = frozen.present(rasters)
+            else:
+                output = np.stack([engine.present(raster, weights, theta, mask, None) for raster in rasters])
+            return rasters.sum(axis=(1, 2), dtype=np.int64), output
+
+        try:
+            return journal.images(label or stage,len(ids),weights,theta,rule,obs,calculate,
+                                  calculate_batch=calculate_batch,batch_size=frozen.batch_size)
+        finally:
+            frozen.finish()
 
     def evaluate(path, weights, theta, mask, classes):
         counts = present("test", test, weights, theta, mask, label=path.relative_to(out).with_suffix("").as_posix())
@@ -208,6 +238,8 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every):
                "repeats": runs}
     plot(out / "recovery.svg", aligned, summary["normalized"]["mean_percent"],
          f"Восстановление MNIST · среднее по {len(runs)} повт.")
+    if frozen is not None:
+        summary["frozen_evaluation"] = dict(frozen.info, memory_fallback_this_session=frozen.memory_fallback)
     atomic_json(out / "summary.json", summary)
     completed = obs["training_images"] + obs["evaluation_images"]
     atomic_json(out / "progress.json", {"status":"complete","observations":obs,"phases":journal.phase,

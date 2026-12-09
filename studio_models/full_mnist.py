@@ -3,7 +3,6 @@ import argparse
 from contextlib import ExitStack
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import time
@@ -113,8 +112,6 @@ def main():
     if code:
         state("incomplete")
         return code
-    for n in retries:
-        shutil.copyfile(runs/str(n)/"recovery.svg", args.report/f"recovery-{n}.svg")
     state("complete")
     return 0
 

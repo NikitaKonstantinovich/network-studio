@@ -10,6 +10,46 @@ from . import protocol
 from .resume import Journal, output_lock
 
 class ImageResume(unittest.TestCase):
+    def test_batched_evaluation_preserves_cursor_and_input_order(self):
+        build = protocol.ROOT / "build"
+        build.mkdir(exist_ok=True)
+        length, every = 23, 7
+        initial = dict(training_images=0,evaluation_images=0,input_spikes=0,output_spikes=0)
+        weights, theta = np.zeros((2,3)),np.zeros(3)
+        all_rows = np.arange(length,dtype=np.int32)
+        expected = np.stack([all_rows,2*all_rows,3*all_rows],axis=1)
+        def scalar(_):
+            raise AssertionError("batched evaluation called scalar path")
+        with tempfile.TemporaryDirectory(dir=build,prefix="mnist-batch-") as temporary:
+            out = Path(temporary)
+            first = Journal(out,False,every,{"test":1},length)
+            calls = []
+            def interrupted(start,stop):
+                calls.append((start,stop))
+                if start == 11:
+                    raise KeyboardInterrupt()
+                return all_rows[start:stop]+10, expected[start:stop]
+            obs = initial.copy()
+            with self.assertRaises(KeyboardInterrupt):
+                first.images("eval",length,weights,theta,None,obs,scalar,calculate_batch=interrupted,batch_size=4)
+            self.assertEqual(calls,[(0,4),(4,7),(7,11),(11,14)])
+            self.assertEqual(obs,initial)
+            progress = json.loads((out/"progress.json").read_text())
+            self.assertEqual(progress["checkpoint_image"],7)
+            resumed = Journal(out,True,every,{"test":1},length)
+            ranges = []
+            def batch(start,stop):
+                ranges.append((start,stop))
+                return all_rows[start:stop]+10, expected[start:stop]
+            actual = resumed.images("eval",length,weights,theta,None,obs,scalar,calculate_batch=batch,batch_size=3)
+            self.assertEqual(ranges,[(7,10),(10,13),(13,14),(14,17),(17,20),(20,21),(21,23)])
+            np.testing.assert_array_equal(actual,expected)
+            self.assertEqual(obs,dict(training_images=0,evaluation_images=length,
+                                       input_spikes=int((all_rows+10).sum()),output_spikes=int(expected.sum())))
+            del actual
+            with self.assertRaisesRegex(ValueError,"frozen"):
+                resumed.images("train",length,weights,theta,"stdp",obs,scalar,calculate_batch=batch,batch_size=3)
+
     def test_resume_across_training_recovery_and_evaluation(self):
         config = json.loads(Path(__file__).with_name("smoke.json").read_text())
         config["baseline_selection"] = "best_epoch_end"

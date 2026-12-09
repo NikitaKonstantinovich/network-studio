@@ -73,7 +73,7 @@ def output_lock(out, resume):
 
 def implementation_hash():
     sources = Path(__file__).parent
-    names = ("data.py","feedback.py","genn_network.py","event_plasticity.py","network.py","protocol.py","resume.py","../language.py")
+    names = ("data.py","feedback.py","genn_network.py","event_plasticity.py","frozen.py","genn_graph.py","genn_graph.h","network.py","protocol.py","resume.py","../language.py")
     return hashlib.sha256(b"".join((sources / name).read_bytes().replace(b"\r\n", b"\n") for name in names)).hexdigest()
 
 class Journal:
@@ -103,8 +103,13 @@ class Journal:
                     "total_images":self.total_images, "observations":observations, "updated_unix":time.time()})
         self.last_progress = time.monotonic()
 
-    def images(self, stage, length, weights, theta, rule, obs, calculate):
-        """calculate(i) advances one deterministic image; its network flush is complete on return."""
+    def images(self, stage, length, weights, theta, rule, obs, calculate, *, calculate_batch=None, batch_size=1):
+        """Training advances one image. Independent evaluations can fill [start, stop) together."""
+        if calculate_batch is not None:
+            if rule is not None:
+                raise ValueError("MNIST batched evaluation requires a frozen network")
+            if type(batch_size) is not int or batch_size < 1:
+                raise ValueError("MNIST evaluation batch_size must be a positive integer")
         self.phase += 1
         stem = f"phase_{self.phase:04}"
         state_file = self.root / (stem + ".npz")
@@ -141,13 +146,26 @@ class Journal:
         if pos < length:
             self.progress(stage, pos, length, obs, delta, saved_pos)
         while pos < length:
-            input_count, output = calculate(pos)
-            if counts is not None:
-                counts[pos] = output
-            delta["training_images" if rule else "evaluation_images"] += 1
+            if calculate_batch is None:
+                input_count, output = calculate(pos)
+                if counts is not None:
+                    counts[pos] = output
+                stop = pos + 1
+            else:
+                boundary = pos + self.every - pos % self.every
+                stop = min(pos + batch_size, boundary, length)
+                input_counts, output = calculate_batch(pos, stop)
+                input_counts, output = np.asarray(input_counts), np.asarray(output)
+                if input_counts.shape != (stop-pos,) or output.shape != (stop-pos,len(theta)):
+                    raise ValueError(f"MNIST evaluation returned the wrong batch shape at {stage}[{pos}:{stop}]")
+                if not np.issubdtype(input_counts.dtype,np.integer) or not np.issubdtype(output.dtype,np.integer):
+                    raise ValueError("MNIST batched readout expects integer spike counts")
+                counts[pos:stop] = output
+                input_count = int(input_counts.sum(dtype=np.int64))
+            delta["training_images" if rule else "evaluation_images"] += stop - pos
             delta["input_spikes"] += input_count
-            delta["output_spikes"] += int(output.sum())
-            pos += 1
+            delta["output_spikes"] += int(output.sum(dtype=np.int64))
+            pos = stop
             if pos % self.every == 0 or pos == length:
                 if counts is not None:
                     counts.flush()

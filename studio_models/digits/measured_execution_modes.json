@@ -1,0 +1,226 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3070 sm_86",
+  "precision": "float64",
+  "dt_ms": 1,
+  "bins": 250,
+  "engine": "PyGeNN 5.5.0 / CUDA 12.6",
+  "scope": "Short equivalence and runtime measurements during other GPU work; excluding input raster encoding and compilation",
+  "measurements": [
+    {
+      "outputs": 225,
+      "sequential_dense_vs_event": {
+        "images": 24,
+        "stages": {
+          "stdp": 8,
+          "astdp": 8,
+          "eval": 8
+        },
+        "dense_present_s": 3.063382799969986,
+        "event_present_s": 3.757666799821891,
+        "dense_vs_event_max_weight_error": 0.0,
+        "max_count_error": 0,
+        "event_vs_numpy_max_weight_error": 5.551115123125783e-16,
+        "output_spikes": 612
+      },
+      "frozen_evaluation": {
+        "batch_size": 64,
+        "stage_image_counts": [
+          64,
+          33,
+          64
+        ],
+        "output_spikes": [
+          1723,
+          256,
+          1516
+        ],
+        "sequential_present_s": [
+          10.147484799963422,
+          5.091303599998355,
+          3.8964497999986634
+        ],
+        "batched_present_s": [
+          0.12071359995752573,
+          0.12063170003239065,
+          0.12717409990727901
+        ],
+        "max_count_error_vs_numpy": [
+          0,
+          0,
+          0
+        ],
+        "measured_speedup": 51.92464278759417
+      },
+      "checkpoint_and_graph_rebind": {
+        "outputs": 225,
+        "bins": 250,
+        "batch": 64,
+        "resume_image": 128,
+        "durable_replay_bounds": [
+          [
+            0,
+            64
+          ],
+          [
+            64,
+            128
+          ],
+          [
+            128,
+            131
+          ],
+          [
+            128,
+            131
+          ]
+        ],
+        "silent_image": 128,
+        "last_batch_size": 3,
+        "observations": {
+          "training_images": 0,
+          "evaluation_images": 131,
+          "input_spikes": 376916,
+          "output_spikes": 3198
+        },
+        "max_count_error": 0,
+        "max_weight_error_after_training_resume": 2.220446049250313e-16,
+        "max_theta_error_after_training_resume": 0.0,
+        "engine": {
+          "backend": "genn",
+          "engine": "pygenn 5.5.0",
+          "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+          "precision": "float64",
+          "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+          "cache_key": "3bdd173cd93ae6b890",
+          "weight_updates": "dense_reference",
+          "cuda_graph": {
+            "abi": "mnist-251-ptds-v1",
+            "signature": "91884c25444f10e406477e7567ae5661d03f95d80b29f1a4b4a71003c8f5addd",
+            "runner_sha256": "e6f91beeee2e1a038ef39a4ac92459f5e3502c90abadeb86fcf7635d778c07e1",
+            "enabled": true,
+            "nodes": 1004,
+            "capture_s": 0.0052405999740585685
+          },
+          "cache_hit": false,
+          "build_or_cache_check_s": 42.45107339997776,
+          "load_s": 0.019382900092750788
+        },
+        "evaluation": {
+          "engine": "PyGeNN frozen image batch",
+          "batch_size": 64,
+          "precision": "float64",
+          "dt_ms": 1,
+          "cache_key": "393f546d49c4c13a4a016c7dcd0e0d95a1cb3f5d28d14bb6231f53c11b09b9c1"
+        }
+      }
+    },
+    {
+      "outputs": 400,
+      "sequential_dense_vs_event": {
+        "images": 24,
+        "stages": {
+          "stdp": 8,
+          "astdp": 8,
+          "eval": 8
+        },
+        "dense_present_s": 3.4818188006756827,
+        "event_present_s": 3.7008840003982186,
+        "dense_vs_event_max_weight_error": 0.0,
+        "max_count_error": 0,
+        "event_vs_numpy_max_weight_error": 2.220446049250313e-16,
+        "output_spikes": 645
+      },
+      "frozen_evaluation": {
+        "batch_size": 64,
+        "stage_image_counts": [
+          64,
+          33,
+          64
+        ],
+        "output_spikes": [
+          1826,
+          256,
+          1607
+        ],
+        "sequential_present_s": [
+          9.435904399957508,
+          5.029798200004734,
+          10.224610400036909
+        ],
+        "batched_present_s": [
+          0.1300574999768287,
+          0.1174119000788778,
+          0.0893856999464333
+        ],
+        "max_count_error_vs_numpy": [
+          0,
+          0,
+          0
+        ],
+        "measured_speedup": 73.29653907523534
+      },
+      "checkpoint_and_graph_rebind": {
+        "outputs": 400,
+        "bins": 250,
+        "batch": 64,
+        "resume_image": 128,
+        "durable_replay_bounds": [
+          [
+            0,
+            64
+          ],
+          [
+            64,
+            128
+          ],
+          [
+            128,
+            131
+          ],
+          [
+            128,
+            131
+          ]
+        ],
+        "silent_image": 128,
+        "last_batch_size": 3,
+        "observations": {
+          "training_images": 0,
+          "evaluation_images": 131,
+          "input_spikes": 376916,
+          "output_spikes": 3136
+        },
+        "max_count_error": 0,
+        "max_weight_error_after_training_resume": 0.0,
+        "max_theta_error_after_training_resume": 0.0,
+        "engine": {
+          "backend": "genn",
+          "engine": "pygenn 5.5.0",
+          "gpu": "NVIDIA GeForce RTX 3070, 8.6, 576.80",
+          "precision": "float64",
+          "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
+          "cache_key": "30ace3543ed3cd822b",
+          "weight_updates": "dense_reference",
+          "cuda_graph": {
+            "abi": "mnist-251-ptds-v1",
+            "signature": "8c020ef0578b0ff0e66ae1218bf67a02943944294e3246332c2be63c7d79eb69",
+            "runner_sha256": "a3a2068f1b63a4d6074c341a566e4cb0e01cfbc718d5475990dbdd0fc6cd8d68",
+            "enabled": true,
+            "nodes": 1004,
+            "capture_s": 0.0025143999373540282
+          },
+          "cache_hit": true,
+          "build_or_cache_check_s": 0.48555470001883805,
+          "load_s": 0.04336080001667142
+        },
+        "evaluation": {
+          "engine": "PyGeNN frozen image batch",
+          "batch_size": 64,
+          "precision": "float64",
+          "dt_ms": 1,
+          "cache_key": "7a6c74d22b2e2813fc835cd272ae0bb1357d5ada0e85d2f5b2759aefbcc41fff"
+        }
+      }
+    }
+  ]
+}
