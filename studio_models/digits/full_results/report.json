@@ -1,0 +1,419 @@
+{
+  "format": "studio-mnist-full-report-1",
+  "status": "intermediate",
+  "source": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.603796/full#T2",
+  "runs": [
+    {
+      "directory": "C:\\Users\\N1kit\\.codex\\worktrees\\genn-cuda-author-models\\configurator\\build\\mnist-full-rtx3070\\225",
+      "outputs": 225,
+      "expected_repeats": 5,
+      "status": "awaiting_config",
+      "completed_repeats": 0,
+      "baseline_ready": false,
+      "active_repeat": null,
+      "table2": {
+        "baseline": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 89.53,
+          "paper_sd": null,
+          "mean_difference_pp": null
+        },
+        "faulty": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 30.42,
+          "paper_sd": 3.26,
+          "mean_difference_pp": null
+        },
+        "normalized": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 69.13,
+          "paper_sd": 0.85,
+          "mean_difference_pp": null
+        },
+        "stdp_one_epoch": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 67.42,
+          "paper_sd": 1.37,
+          "mean_difference_pp": null
+        },
+        "astdp_peak": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 75.42,
+          "paper_sd": 0.48,
+          "mean_difference_pp": null
+        },
+        "gain_over_normalized": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 6.29,
+          "paper_sd": null,
+          "mean_difference_pp": null
+        }
+      },
+      "per_repeat": [],
+      "equal_budget": [
+        {
+          "images": 15000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 30000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 45000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 60000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 75000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 90000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 105000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 120000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        }
+      ]
+    },
+    {
+      "directory": "C:\\Users\\N1kit\\.codex\\worktrees\\genn-cuda-author-models\\configurator\\build\\mnist-full-rtx3070\\400",
+      "outputs": 400,
+      "expected_repeats": 5,
+      "status": "awaiting_config",
+      "completed_repeats": 0,
+      "baseline_ready": false,
+      "active_repeat": null,
+      "table2": {
+        "baseline": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 92.02,
+          "paper_sd": null,
+          "mean_difference_pp": null
+        },
+        "faulty": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 30.18,
+          "paper_sd": 2.6,
+          "mean_difference_pp": null
+        },
+        "normalized": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 73.08,
+          "paper_sd": 0.87,
+          "mean_difference_pp": null
+        },
+        "stdp_one_epoch": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 73.26,
+          "paper_sd": 1.16,
+          "mean_difference_pp": null
+        },
+        "astdp_peak": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 78.68,
+          "paper_sd": 0.73,
+          "mean_difference_pp": null
+        },
+        "gain_over_normalized": {
+          "n": 0,
+          "mean_percent": null,
+          "sample_sd_percent": null,
+          "paper_mean": 5.58,
+          "paper_sd": null,
+          "mean_difference_pp": null
+        }
+      },
+      "per_repeat": [],
+      "equal_budget": [
+        {
+          "images": 15000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 30000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 45000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 60000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 75000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 90000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 105000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        },
+        {
+          "images": 120000,
+          "stdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "astdp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          },
+          "difference_pp": {
+            "n": 0,
+            "mean_percent": null,
+            "sample_sd_percent": null
+          }
+        }
+      ]
+    }
+  ]
+}

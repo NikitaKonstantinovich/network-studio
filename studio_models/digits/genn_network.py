@@ -8,6 +8,7 @@ import time
 
 import numpy as np
 
+from . import event_plasticity
 from .network import INPUTS, q98
 
 
@@ -22,7 +23,7 @@ def read(var, shape):
 
 
 class GennNetwork:
-    def __init__(self, n, bins, directory, feedback=None, device_id=0):
+    def __init__(self, n, bins, directory, feedback=None, device_id=0, *, dense_reference=True):
         try:
             from pygenn import (GeNNModel, create_neuron_model, create_weight_update_model,
                                 init_weight_update, init_postsynaptic)
@@ -40,7 +41,8 @@ class GennNetwork:
         compiler = subprocess.check_output(["nvcc", "--version"], text=True).strip()
         astro_code = feedback.gpu_code() if feedback else ""
         self.astro_initial = {"a_" + k: v for k,v in feedback.t.initial.items()} if feedback else {}
-        key = hashlib.sha256(Path(__file__).read_bytes() + repr((version, device, n, bins, "fp64",
+        source = Path(__file__).read_bytes() + Path(event_plasticity.__file__).read_bytes()
+        key = hashlib.sha256(source + repr((dense_reference, version, device, n, bins, "fp64",
                              compiler, astro_code, self.astro_initial)).encode()).hexdigest()[:18]
         model = GeNNModel("double", "MNIST" + key, backend="cuda",
                           device_select_method=cuda_backend.DeviceSelect.MANUAL, manual_device_id=device_id)
@@ -87,6 +89,7 @@ class GennNetwork:
             {"frame": 0, "fired": 0, "ref": 0, "v": -65., "theta": 0., "trace": 0.,
              "oldTrace": 0., "count": 0, "recoveryGain": 0., **self.astro_initial})
         self.lif.set_param_dynamic("training")
+        # Dense updates were faster on RTX 3070 for both supported sizes in the 250-bin test.
         # Visit each edge exactly once. Simultaneous events use the same old
         # weight for delivery and potentiation and the two pre-jump traces.
         weight_type = create_weight_update_model("MaskedSTDP", params=[("rule", "int"), "percentile"],
@@ -107,7 +110,7 @@ class GennNetwork:
                                                  - 0.0001 * preFired * xpost));
                     }
                 }
-            """)
+            """) if dense_reference else event_plasticity.model()
         self.feed = model.add_synapse_population("Feedforward", "DENSE", self.source, self.lif,
             init_weight_update(weight_type, {"rule": 0, "percentile": 0.}, {"w": 0., "alive": 1},
                 pre_var_refs={"preFired": "fired", "xpre": "oldTrace"},
@@ -131,7 +134,8 @@ class GennNetwork:
         self.info = {"backend": "genn", "engine": "pygenn " + version, "gpu": device,
                      "precision": "float64", "integration": "fixed grid, exponential leak + jumps, dt=1 ms",
                      "build_or_cache_check_s": t1 - t0, "load_s": time.perf_counter() - t1,
-                     "cache_key": key, "cache_hit": hit}
+                     "cache_key": key, "cache_hit": hit,
+                     "weight_updates": "dense_reference" if dense_reference else "spike_events"}
 
     def present(self, spikes, weights, theta, mask, rule):
         if spikes.shape != (self.bins, INPUTS):

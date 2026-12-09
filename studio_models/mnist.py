@@ -19,6 +19,9 @@ def main(argv=None):
     p.add_argument("--download", action="store_true", help="Download missing MNIST archives and verify their hashes")
     p.add_argument("--inputs", type=Path, help="Replay a completed run directory with its schedule and damage masks")
     p.add_argument("--validate", action="store_true", help="Validate protocol and selected engine without running")
+    p.add_argument("--resume-run", action="store_true", help="Continue an interrupted MNIST run in --output")
+    p.add_argument("--checkpoint-every", type=int, default=128, metavar="IMAGES",
+                   help="Full-run checkpoint interval in image presentations (default 128)")
     p.add_argument("--output", type=Path)
     a = p.parse_args(argv)
     try:
@@ -28,7 +31,15 @@ def main(argv=None):
             from digits.protocol import run
         if a.inputs and a.inputs.is_file():
             a.inputs = a.inputs.parent
-        config_path = a.config or ((a.inputs / "config.json") if a.inputs else None)
+        if a.checkpoint_every < 1:
+            raise ValueError("--checkpoint-every must be a positive number of images")
+        if a.resume_run and not a.output:
+            raise ValueError("--resume-run requires --output pointing to the interrupted run")
+        config_path = a.config
+        if config_path is None and a.resume_run:
+            config_path = a.output / "config.json"
+        if config_path is None and a.inputs:
+            config_path = a.inputs / "config.json"
         if not config_path:
             config_path = Path(__file__).parent / "digits" / ((a.preset or "smoke") + ".json")
         config = json.loads(config_path.read_text(encoding="utf-8-sig"))
@@ -73,7 +84,8 @@ def main(argv=None):
             return 0
         if a.output is None:
             raise ValueError("--output is required for simulation")
-        summary = run(config, a.output, a.data, a.download, a.inputs)
+        summary = run(config, a.output, a.data, a.download, a.inputs,
+                      resume=a.resume_run, checkpoint_every=a.checkpoint_every)
         print(json.dumps({"output": str(a.output.resolve()), "baseline_percent": summary["baseline_percent"],
                           **summary["table2_report"]}, ensure_ascii=True))
     except (OSError, ValueError, ImportError, RuntimeError, KeyError, subprocess.CalledProcessError) as exc:

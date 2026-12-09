@@ -7,9 +7,10 @@ import time
 
 import numpy as np
 
-from .data import CHECKSUMS, ROOT, application_version, digest, load_data, save_json
+from .data import CHECKSUMS, ROOT, application_version, digest, load_data
 from .curves import plot
 from .network import Reference, assign_labels, encode, normalize, predict, topology
+from .resume import Journal, atomic_json, atomic_npz, implementation_hash, output_lock
 
 
 def rng(seed, stream):
@@ -37,15 +38,29 @@ def stats(values):
             "n": len(values)}
 
 
-def run(config, output, data=None, download=False, inputs=None):
+def run(config, output, data=None, download=False, inputs=None, *, resume=False, checkpoint_every=128):
+    if type(checkpoint_every) is not int or checkpoint_every < 1:
+        raise ValueError("checkpoint_every must be a positive integer")
     out = Path(output).resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    if any(out.iterdir()):
-        raise ValueError(f"Select an empty result directory: {out}")
+    with output_lock(out, resume):
+        return _run(config,out,data,download,inputs,resume,checkpoint_every)
+
+def _run(config,out,data,download,inputs,resume,checkpoint_every):
+    identity_file = out / ".mnist-state" / "identity.json"
+    previous = json.loads(identity_file.read_text(encoding="utf-8")) if resume else {}
+    if resume:
+        stored_config = json.loads((out / "config.json").read_text(encoding="utf-8"))
+        if stored_config != config:
+            raise ValueError("Resume configuration differs from stored config.json")
+        if inputs is None and previous["replay_directory"]:
+            inputs = Path(previous["replay_directory"])
+    if inputs:
+        inputs = Path(inputs).resolve()
     train, labels, test, truth, train_ids, test_ids = load_data(config["preset"], data, download)
     seed, n, bins = (config[x] for x in ("seed", "outputs", "bins"))
     repeats, epochs = config["repeats"], config["recovery_epochs"]
-    save_json(out / "config.json", config)
+    if not resume:
+        atomic_json(out / "config.json", config)
     plan = make_schedule(seed, len(train), len(test), epochs, repeats)
     if inputs:
         meta = json.loads((inputs / "summary.json").read_text(encoding="utf-8"))
@@ -58,7 +73,17 @@ def run(config, output, data=None, download=False, inputs=None):
                 if key not in z.files or z[key].shape != expected.shape:
                     raise ValueError(f"Replay schedule incompatible at {key}")
                 plan[key] = z[key]
-    np.savez_compressed(out / "inputs.npz", **plan, mnist_train_ids=train_ids, mnist_test_ids=test_ids)
+    if resume:
+        if digest(out / "inputs.npz") != previous["inputs_sha256"]:
+            raise ValueError("Saved MNIST input schedule checksum mismatch")
+        with np.load(out / "inputs.npz", allow_pickle=False) as saved:
+            if not np.array_equal(saved["mnist_train_ids"],train_ids) or not np.array_equal(saved["mnist_test_ids"],test_ids):
+                raise ValueError("Saved MNIST split differs")
+            for key in plan:
+                if not np.array_equal(saved[key],plan[key]):
+                    raise ValueError(f"Saved MNIST schedule differs at {key}")
+    else:
+        atomic_npz(out / "inputs.npz", **plan, mnist_train_ids=train_ids, mnist_test_ids=test_ids)
     from .feedback import Feedback
     feedback = Feedback(config["astro_model"]) if config["calcium_control"] else None
     if config["backend"] == "genn":
@@ -66,41 +91,50 @@ def run(config, output, data=None, download=False, inputs=None):
         engine = GennNetwork(n, bins, ROOT / "build/mnist-genn", feedback, config.get("device",0))
     else:
         engine = Reference(n, bins, feedback=feedback)
+    identity = {"format":"studio-mnist-1-image-checkpoint", "config_sha256":digest(out/"config.json"),
+                "inputs_sha256":digest(out/"inputs.npz"), "implementation":implementation_hash(),
+                "replay_directory":str(inputs) if inputs else None,
+                "replay_summary_sha256":digest(inputs/"summary.json") if inputs else None,
+                "dataset":CHECKSUMS if config["preset"] == "full" else digest(Path(__file__).with_name("mnist-smoke.npz")),
+                "numpy":np.__version__, "engine":{k:v for k,v in engine.info.items() if k not in
+                           ("build_or_cache_check_s","load_s","cache_hit")}}
+    choose_best = config.get("baseline_selection", "last_epoch") == "best_epoch_end"
+    rules = ["stdp", "astdp"] + (["calcium"] if config["calcium_control"] else [])
+    total_images = (2 * len(train) + (2 if choose_best else 1) * (len(train) + len(test))
+                    + repeats * (2 * len(test) + len(rules) * epochs * (len(train) + 4 * len(test))))
+    journal = Journal(out,resume,checkpoint_every,identity,total_images)
     obs = {"training_images": 0, "evaluation_images": 0, "input_spikes": 0, "output_spikes": 0}
     t0 = time.perf_counter()
 
-    def present(stage, images, weights, theta, mask, rule=None, selection=slice(None)):
+    def present(stage, images, weights, theta, mask, rule=None, selection=slice(None), label=None):
         ids = plan[stage + "_ids"][selection]
         seeds = plan[stage + "_seeds"][selection]
-        counts = np.zeros((len(ids), n), np.int32)
-        for row, (idx, noise) in enumerate(zip(ids, seeds)):
-            spikes = encode(images[idx], noise, bins, config["peak_hz"])
-            counts[row] = engine.present(spikes, weights, theta, mask, rule)
+        def calculate(row):
+            spikes = encode(images[ids[row]], seeds[row], bins, config["peak_hz"])
+            counts = engine.present(spikes, weights, theta, mask, rule)
             if rule:
                 normalize(weights, mask)
-            obs["training_images" if rule else "evaluation_images"] += 1
-            obs["input_spikes"] += int(spikes.sum())
-            obs["output_spikes"] += int(counts[row].sum())
-        return counts
+            return int(spikes.sum()), counts
+        return journal.images(label or stage,len(ids),weights,theta,rule,obs,calculate)
 
     def evaluate(path, weights, theta, mask, classes):
-        counts = present("test", test, weights, theta, mask)
+        counts = present("test", test, weights, theta, mask, label=path.relative_to(out).with_suffix("").as_posix())
         predicted = predict(counts, classes)
-        np.savez_compressed(path, predicted=predicted, truth=truth, spikes=counts)
+        atomic_npz(path, predicted=predicted, truth=truth, spikes=counts)
         return float(100 * np.mean(predicted == truth))
 
     healthy = np.ones((784, n), dtype=bool)
     weights = rng(seed, 2).uniform(0., 1., size=(784, n))
     normalize(weights, healthy)
     theta = np.zeros(n)
-    np.savez_compressed(out / "initial.npz", weights=weights, theta=theta)
+    if not resume:
+        atomic_npz(out / "initial.npz", weights=weights, theta=theta)
     candidates = []
     best = None
-    choose_best = config.get("baseline_selection", "last_epoch") == "best_epoch_end"
     for epoch in range(2):
-        present(f"train{epoch}", train, weights, theta, healthy, "stdp")
+        present(f"train{epoch}", train, weights, theta, healthy, "stdp", label=f"baseline/epoch_{epoch+1}/training")
         if choose_best or epoch == 1:
-            cal = present("calibration", train, weights, theta, healthy)
+            cal = present("calibration", train, weights, theta, healthy, label=f"baseline/epoch_{epoch+1}/class_assignment")
             assigned = assign_labels(cal, labels)
             test_path = out / f"test_epoch_{epoch+1}.npz" if choose_best else out / "test_baseline.npz"
             score = evaluate(test_path, weights, theta, healthy, assigned)
@@ -110,13 +144,12 @@ def run(config, output, data=None, download=False, inputs=None):
     baseline, chosen_epoch, weights, theta, calibration, classes, test_path = best
     if choose_best:
         shutil.copyfile(test_path, out / "test_baseline.npz")
-    np.savez_compressed(out / "baseline.npz", weights=weights, theta=theta, classes=classes,
+    atomic_npz(out / "baseline.npz", weights=weights, theta=theta, classes=classes,
                         calibration_spikes=calibration, calibration_labels=labels)
     runs = []
-    rules = ["stdp", "astdp"] + (["calcium"] if config["calcium_control"] else [])
     for k in range(repeats):
         sub = out / ("repeat_%02d" % (k + 1))
-        sub.mkdir()
+        sub.mkdir(exist_ok=resume)
         mask = rng(seed, 100 + k).random(weights.shape) >= .8
         if inputs:
             saved = inputs / ("repeat_%02d" % (k + 1)) / "mask.npz"
@@ -126,7 +159,7 @@ def run(config, output, data=None, download=False, inputs=None):
                 mask = z["alive"]
             if mask.dtype != bool or mask.shape != weights.shape:
                 raise ValueError("Saved damage mask shape or type mismatch")
-        np.savez_compressed(sub / "mask.npz", alive=mask)
+        atomic_npz(sub / "mask.npz", alive=mask)
         faulty = np.where(mask, weights, 0.)
         damaged = evaluate(sub / "test_damaged.npz", faulty, theta, mask, classes)
         normalize(faulty, mask)
@@ -141,15 +174,16 @@ def run(config, output, data=None, download=False, inputs=None):
                 points = np.linspace(0, len(train), 5, dtype=int)
                 for segment in range(4):
                     start, end = points[segment:segment + 2]
-                    present(f"recovery{k}_{epoch}", train, w, th, mask, rule, slice(start, end))
+                    present(f"recovery{k}_{epoch}", train, w, th, mask, rule, slice(start, end),
+                            label=f"{sub.name}/{rule}/epoch_{epoch+1}/quarter_{segment+1}")
                     accuracy = evaluate(sub / f"test_{rule}_{epoch}_{segment}.npz", w, th, mask, classes)
                     curve.append({"images": int(epoch * len(train) + end), "accuracy_percent": accuracy})
             if np.any(w[~mask] != 0.):
                 raise RuntimeError("A masked weight changed during recovery")
-            np.savez_compressed(sub / f"{rule}_final.npz", weights=w, theta=th)
+            atomic_npz(sub / f"{rule}_final.npz", weights=w, theta=th)
             row["recovery"][rule] = curve
         plot(sub / "recovery.svg", row["recovery"], normalized, f"Восстановление MNIST · повтор {k+1}")
-        save_json(sub / "metrics.json", row)
+        atomic_json(sub / "metrics.json", row)
         runs.append(row)
     aligned = {}
     for rule in rules:
@@ -166,7 +200,7 @@ def run(config, output, data=None, download=False, inputs=None):
                "inputs_sha256": digest(out / "inputs.npz"), "dataset": {"name": "MNIST original IDX",
                    "archive_sha256": CHECKSUMS, "train_examples": len(train), "test_examples": len(test)},
                "engine": engine.info, "topology": topology(n), "observations": obs,
-               "elapsed_simulation_pipeline_s": time.perf_counter() - t0, "baseline_percent": baseline,
+               "elapsed_simulation_pipeline_s": journal.prior_seconds + time.perf_counter() - t0, "baseline_percent": baseline,
                "selected_baseline_epoch": chosen_epoch, "baseline_candidates": candidates,
                "faulty": stats([r["faulty_percent"] for r in runs]),
                "normalized": stats([r["normalized_percent"] for r in runs]), "equal_budget": aligned,
@@ -174,5 +208,8 @@ def run(config, output, data=None, download=False, inputs=None):
                "repeats": runs}
     plot(out / "recovery.svg", aligned, summary["normalized"]["mean_percent"],
          f"Восстановление MNIST · среднее по {len(runs)} повт.")
-    save_json(out / "summary.json", summary)
+    atomic_json(out / "summary.json", summary)
+    completed = obs["training_images"] + obs["evaluation_images"]
+    atomic_json(out / "progress.json", {"status":"complete","observations":obs,"phases":journal.phase,
+                                        "completed_images":completed,"total_images":total_images})
     return summary
