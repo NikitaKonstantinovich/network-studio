@@ -63,7 +63,8 @@ def verify(package, directory):
     env = os.environ.copy()
     for key in ("PYTHONHOME","PYTHONPATH","NETWORK_STUDIO_PYTHON","NETWORK_STUDIO_ENGINE_PYTHON","NETWORK_STUDIO_MNIST_DATA"):
         env.pop(key,None)
-    env.update(PATH=os.pathsep.join((str(Path(env["SystemRoot"])/"System32"),env["SystemRoot"])),
+    system_root = Path(os.environ["SystemRoot"])
+    env.update(PATH=os.pathsep.join((str(system_root/"System32"),str(system_root))),
                PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1")
     work = directory / "checks"
     work.mkdir()

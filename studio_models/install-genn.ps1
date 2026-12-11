@@ -17,7 +17,12 @@ $toolchain = & cmd /c "`"$vcvars`" >nul && set"
 if ($LASTEXITCODE -ne 0) { throw 'Unable to initialize the x64 MSVC toolchain.' }
 foreach ($line in $toolchain) {
     if ($line -match '^([^=]+)=(.*)$' -and $matches[1] -ine 'Path') {
-        [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+        $name, $value = $matches[1], $matches[2]
+        # Windows PowerShell removes empty variables when reassigning them.
+        # Apply the toolchain changes without rewriting unrelated inherited settings.
+        if ($value.Length -gt 0 -and $value -cne [Environment]::GetEnvironmentVariable($name, 'Process')) {
+            [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+        }
     }
 }
 $compilerPath = $toolchain | Where-Object { $_ -match '^Path=' } | Select-Object -First 1
