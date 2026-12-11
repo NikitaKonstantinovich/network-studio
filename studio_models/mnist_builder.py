@@ -47,7 +47,7 @@ class ElementDialog(tk.Toplevel):
         self.error = tk.StringVar(self)
         self.field("id", "Имя")
         if group == "populations":
-            self.choice("kind", "Тип популяции", POPULATIONS)
+            self.choice("kind", "Тип популяции", builder.population_labels)
             self.field("size", "Размер", choices=())
             self.boxes["kind"].bind("<<ComboboxSelected>>", self.sizes)
             self.sizes()
@@ -100,7 +100,7 @@ class ElementDialog(tk.Toplevel):
         self.field(key, label, choices=mapping.values(), value=mapping.get(self.item.get(key), ""))
 
     def sizes(self, event=None):
-        choices = {"Пуассоновские пиксели": ("784",), "Адаптивные LIF": ("225", "400")}
+        choices = {self.builder.population_labels["poisson_pixels"]: ("784",), self.builder.population_labels["adaptive_lif"]: ("225", "400")}
         allowed = choices.get(self.vars["kind"].get(), ())
         self.boxes["size"].configure(values=allowed)
         if self.vars["size"].get() not in allowed:
@@ -110,6 +110,9 @@ class ElementDialog(tk.Toplevel):
         factor = self.vars["factor"].get()
         modulated = factor == FACTORS[1]
         self.boxes["power"].configure(state="normal" if modulated else "disabled")
+        if self.builder.equations:
+            self.formula.set("etaPre, etaPost и factor поступают в уравнение delta вашего синапса.")
+            return
         if factor == FACTORS[0]:
             post = "ηpost · xpre"
         elif modulated:
@@ -145,7 +148,7 @@ class ElementDialog(tk.Toplevel):
         if any(row["id"] == name for i, row in enumerate(rows) if i != self.index):
             raise ValueError(f"Имя «{name}» уже занято в этой группе.")
         if self.group == "populations":
-            kind = self.code("kind", POPULATIONS)
+            kind = self.code("kind", self.builder.population_labels)
             size = self.vars["size"].get()
             allowed = ("784",) if kind == "poisson_pixels" else ("225", "400")
             if size not in allowed:
@@ -190,8 +193,12 @@ class ElementDialog(tk.Toplevel):
 
 
 class NetworkBuilder(tk.Toplevel):
-    def __init__(self, parent, design, on_accept):
+    def __init__(self, parent, design, on_accept, equations=None):
         super().__init__(parent)
+        self.equations = equations
+        self.population_labels = dict(POPULATIONS)
+        if equations:
+            self.population_labels["adaptive_lif"] = "Нейроны · " + equations["neuron"]["id"]
         self.title("Конструктор сети MNIST")
         self.transient(parent.winfo_toplevel())
         self.geometry("900x620")
@@ -287,7 +294,11 @@ class NetworkBuilder(tk.Toplevel):
         self.delete_button.state([state])
         if selected and selected[0] == "rules":
             rule = self.design["rules"][selected[1]]
-            self.detail.set(f"{rule['id']}   {rule_formula(rule)}")
+            if self.equations:
+                formula = next(o["expr"] for o in self.equations["synapse"]["outputs"] if o["name"]=="delta")
+                self.detail.set(f"{rule['id']} · delta = {formula}")
+            else:
+                self.detail.set(f"{rule['id']}   {rule_formula(rule)}")
         else:
             self.detail.set("")
 
@@ -358,7 +369,7 @@ class NetworkBuilder(tk.Toplevel):
         for group, title in GROUPS.items():
             for i, item in enumerate(self.design[group]):
                 if group == "populations":
-                    desc = f"{POPULATIONS[item['kind']]} · {item['size']}"
+                    desc = f"{self.population_labels[item['kind']]} · {item['size']}"
                 elif group == "projections":
                     n = count_edges(item, sizes)
                     edges += n
@@ -425,7 +436,7 @@ class NetworkBuilder(tk.Toplevel):
             tag = f"population{i}"
             c.create_rectangle(x-half_width,y-23,x+half_width,y+23,outline="#8ba3ad",fill="#fff",width=1,tags=tag)
             c.create_text(x,y-8,text=p["id"],width=2*half_width-4,tags=tag)
-            c.create_text(x,y+10,text=f"{POPULATIONS[p['kind']]} · {p['size']}",fill="#46606d",tags=tag)
+            c.create_text(x,y+10,text=f"{self.population_labels[p['kind']]} · {p['size']}",fill="#46606d",tags=tag)
             c.tag_bind(tag, "<Button-1>", lambda _, idx=i: self.select("populations", idx))
 
     def apply(self):
@@ -437,6 +448,6 @@ class NetworkBuilder(tk.Toplevel):
         self.destroy()
 
 
-def open_builder(parent, design, on_accept):
+def open_builder(parent, design, on_accept, equations=None):
     """Open an independent draft; successful acceptance calls on_accept and closes it."""
-    return NetworkBuilder(parent, design, on_accept)
+    return NetworkBuilder(parent, design, on_accept, equations)

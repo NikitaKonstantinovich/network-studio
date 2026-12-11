@@ -130,7 +130,7 @@ def expression(source, symbols, expected, path, predicate=False):
         raise ValueError(f"{path} = {source!r}: {exc}") from None
 
 class ModelType:
-    def __init__(self, raw):
+    def __init__(self, raw, *, require_states=True):
         self.name = identifier(raw["id"], "type.id")
         integer(raw.get("version"), self.name + ".version", 1)
         if raw.get("kind") not in ("neuron", "synapse", "astrocyte", "source"):
@@ -139,7 +139,7 @@ class ModelType:
         self.states, self.params, self.inputs, self.outputs = {}, {}, {}, {}
         self.initial, self.values, self.scales = {}, {}, {}
         for field, dest in (("states", self.states), ("parameters", self.params), ("inputs", self.inputs)):
-            for entry in members(raw, field, field == "states"):
+            for entry in members(raw, field, field == "states" and require_states):
                 name = identifier(entry["name"], self.name + "." + field)
                 scale, dim = unit(entry)
                 unique(self.symbols, name, dim, self.name + "." + field)

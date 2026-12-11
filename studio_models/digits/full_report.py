@@ -169,8 +169,13 @@ def snapshot(folder, n):
         if final["inputs_sha256"]!=digest(folder/"inputs.npz"):
             raise ValueError(f"{folder}: input schedule checksum mismatch")
         topo = final["topology"]
-        if topo["sources"]!=784 or topo["adaptive_lif"]!=n or topo["excitatory"]!=784*n or topo["lateral_inhibitory_no_self"]!=n*(n-1):
+        if topo["sources"]!=784 or topo.get("output_neurons" if "equation_models" in config else "adaptive_lif")!=n or topo["excitatory"]!=784*n or topo["lateral_inhibitory_no_self"]!=n*(n-1):
             raise ValueError(f"{folder}: unexpected pre-damage topology")
+        if "equation_models" in config:
+            ids = {k:config["equation_models"][k]["id"] for k in ("neuron","astrocyte","synapse")}
+            if topo.get("astrocytes")!=n or topo.get("authored_models")!=ids or final["engine"].get("model_ids")!=ids:
+                raise ValueError(f"{folder}: unexpected coupled models")
+            view["model_ids"] = ids
         baseline = percent(final["baseline_percent"])
         view.update(status="complete",baseline_ready=True,summary_sha256=digest(final_file),
                     provenance={k:final[k] for k in ("dataset","engine","observations","application_revision",
@@ -211,6 +216,8 @@ def markdown(report):
         lines.extend(["",f"## {n} выходных нейронов","",
             f"Завершено повторов {run['completed_repeats']}/5. " +
             ("Итоговый файл проверен." if run["status"]=="complete" else "Промежуточный снимок.")])
+        if run.get("model_ids"):
+            lines.append("Уравнения пользователя · " + " / ".join(run["model_ids"].values()) + ".")
         if run["status"]!="complete":
             progress = run["active_repeat"]
             live = run.get("progress",{})

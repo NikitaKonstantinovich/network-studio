@@ -58,13 +58,17 @@ def main(argv=None):
             raise ValueError("Invalid MNIST configuration; see digits/smoke.json")
         if __package__:
             from .mnist_design import compile_design
+            from .mnist_equations import check_config, replay_differences
         else:
             from mnist_design import compile_design
+            from mnist_equations import check_config, replay_differences
         compile_design(config)
+        bundle = check_config(config)
         if a.inputs:
             previous = json.loads((a.inputs / "config.json").read_text(encoding="utf-8"))
-            if any(v != previous.get(k) for k, v in config.items() if k not in ("backend","device","astro_model","calcium_control","network_design")):
-                raise ValueError("Replay configuration differs from recorded experiment")
+            differences = replay_differences(config, previous)
+            if differences:
+                raise ValueError("Replay configuration differs from recorded experiment · " + ", ".join(differences))
         if config.get("baseline_selection", "last_epoch") not in ("last_epoch", "best_epoch_end"):
             raise ValueError("Unknown baseline_selection")
         if type(config.get("device", 0)) is not int or config.get("device", 0) < 0:
@@ -79,12 +83,14 @@ def main(argv=None):
             from .app import describe_run
         else:
             from app import describe_run
-        describe_run(config["backend"],config.get("device",0),"float64","exponential LIF/trace + jumps",1.)
+        method = "author equations, simultaneous Euler" if bundle else "exponential LIF/trace + jumps"
+        describe_run(config["backend"],config.get("device",0),"float64",method,1.)
         if a.validate:
             if config["backend"] == "genn":
                 from pygenn import cuda_backend
                 subprocess.run(["nvidia-smi", "-i", str(config.get("device", 0)), "--query-gpu=name", "--format=csv,noheader"], check=True, capture_output=True)
             print(json.dumps({"valid": True, "backend": config["backend"], "precision": "float64",
+                              "model_ids": {k:m.name for k,m in bundle.types.items()} if bundle else {},
                               "dt_ms": 1, "image_ms": config["bins"], "outputs": config["outputs"]}))
             return 0
         if a.output is None:

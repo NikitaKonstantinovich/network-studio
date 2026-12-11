@@ -117,8 +117,9 @@ static int launch(std::vector<std::wstring> args,bool gui) {
     DWORD code=1;GetExitCodeProcess(process.hProcess,&code);CloseHandle(process.hProcess);CloseHandle(job);
     return int(code);
 }
-void open_author_editor(const fs::path& path) {
+void open_author_editor(const fs::path& path, bool equations) {
     std::vector<std::wstring> args={L"editor"};
+    if(equations)args.push_back(L"--equations");
     if(!path.empty()){args.push_back(L"--config");args.push_back(fs::absolute(path).wstring());}
     launch(std::move(args),true);
 }
@@ -127,7 +128,7 @@ void verify_author_editor(const fs::path& directory) {
         throw std::runtime_error("Author editor verification failed; see author-error.txt.");
 }
 #else
-void open_author_editor(const fs::path&) {throw std::runtime_error("Native GUI requires Windows.");}
+void open_author_editor(const fs::path&, bool) {throw std::runtime_error("Native GUI requires Windows.");}
 #endif
 
 bool author_cli(int argc,char** argv,int& exit_code) {

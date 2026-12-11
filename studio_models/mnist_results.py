@@ -26,6 +26,17 @@ def repeat_graph(normalized, branches):
 
 def rule_descriptions(config):
     design = config.get("network_design")
+    eq = config.get("equation_models")
+    if eq:
+        from mnist_equations import KINDS
+        lines = [" · ".join(f"{label} {eq[k]['id']}" for k,label in KINDS.items()),
+                 "Численный метод — Эйлер, 1 мс · одни уравнения для обучения и оценки"]
+        for k in ("astrocyte","synapse"):
+            lines.extend(f"{o['name']} = {o['expr']}" for o in eq[k]["outputs"])
+        if design:
+            lines += [f"{RULES[r['role']]} · etaPre = {r['eta_pre']:g}, etaPost = {r['eta_post']:g}, p = {r['power']:g}"
+                      for r in design["rules"]]
+        return lines
     if not design:
         return []
     descriptions = []

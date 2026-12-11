@@ -101,7 +101,7 @@ static std::filesystem::path dialog(HWND hwnd,bool save,bool csv,bool checkpoint
     wchar_t buf[32768]{};if(save)wcscpy_s(buf,weights?L"weights.nsweights":workspace?L"plots.nsworkspace":checkpoint?L"experiment.nscp":csv?L"experiment.csv":L"network.json");
     OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=hwnd;ofn.lpstrFile=buf;ofn.nMaxFile=32768;
     ofn.lpstrFilter=results?L"Результаты Network Studio\0*_summary.json;*_experiment.json;*_events.csv;*_trace.csv;*_weights.csv;*_deliveries.csv;*_pending_deliveries.csv;*_stimuli.csv;*_shared_stimuli.csv;*_analysis.json;*_activity.csv;*_bursts.csv;*_responses.csv\0\0":
-        weights?L"Weight snapshots / checkpoints / summary\0*.nsweights;*.nscp;*_summary.json\0\0":workspace?L"Network Studio plot workspace\0*.nsworkspace\0\0":checkpoint?L"Network Studio checkpoint\0*.nscp\0\0":csv?L"CSV results\0*.csv\0\0":L"Network configuration\0*.json\0\0";
+        weights?L"Weight snapshots / checkpoints / summary\0*.nsweights;*.nscp;*_summary.json\0\0":workspace?L"Network Studio plot workspace\0*.nsworkspace\0\0":checkpoint?L"Network Studio checkpoint\0*.nscp\0\0":csv?L"CSV results\0*.csv\0\0":(save?L"Network configuration\0*.json\0\0":L"Проекты Network Studio\0*.json;*.nsmnist\0\0");
     ofn.lpstrDefExt=weights?L"nsweights":workspace?L"nsworkspace":checkpoint?L"nscp":csv?L"csv":L"json";ofn.Flags=OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST|(save?OFN_OVERWRITEPROMPT:OFN_FILEMUSTEXIST);
     if(save?GetSaveFileNameW(&ofn):GetOpenFileNameW(&ofn))return buf;return {};
 }

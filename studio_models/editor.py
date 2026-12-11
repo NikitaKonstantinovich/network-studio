@@ -53,7 +53,7 @@ class Editor:
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
         self.edit_buttons = []
-        for label, action in [("Собрать сеть MNIST…", self.build_mnist), ("Открыть…", self.open_dialog),
+        for label, action in [("Свои уравнения MNIST…", self.edit_equations), ("Собрать сеть MNIST…", self.build_mnist), ("Открыть…", self.open_dialog),
                               ("Сохранить как…", self.save_dialog),
                               ("JSON…", self.json_dialog), ("Наблюдения…", self.record_dialog), ("Проверить", self.validate)]:
             b = ttk.Button(bar, text=label, command=lambda f=action: self.guard(f))
@@ -389,8 +389,40 @@ class Editor:
         self.set_curves({})
         self.display("", select=False)
 
+    def edit_equations(self):
+        from equation_editor import EquationEditor
+        existing = self.config.get("equation_models")
+        def apply(spec):
+            if existing == spec:
+                return
+            old = self.mnist_controls if self.kind=="mnist" else None
+            cfg = copy.deepcopy(self.config) if old else load(HERE/"digits/full.json")
+            cfg.update(equation_models=spec, calcium_control=False)
+            cfg.pop("astro_model", None)
+            if old:
+                cfg["backend"] = self.backend.get()
+            self.restore_state = None
+            self.install(cfg)
+            if old:
+                # The experiment may still have blank fields when equations are attached.
+                new = self.mnist_controls
+                for key in old.values:
+                    new.values[key].set(old.values[key].get())
+                for key in ("baseline","data","download","interval"):
+                    getattr(new,key).set(getattr(old,key).get())
+                if old.dataset is not None:
+                    new.dataset.set(old.dataset.get())
+            self.inputs.set("")
+            self.output.set("")
+            self.path = Path("mnist-equations.nsmnist")
+            self.root.title("Свои уравнения MNIST · Network Studio")
+            self.status.set("Три модели подключены. Выберите набор данных, число выходов и папку результата.")
+        return EquationEditor(self.root,existing,apply)
+
     def build_mnist(self, edit=False):
         from mnist_builder import open_builder
+        equations = self.config.get("equation_models")
+        edit = edit or bool(equations)
         existing = self.config.get("network_design") if edit else None
 
         def apply(design):
@@ -403,8 +435,10 @@ class Editor:
                 self.clear_run_view()
                 self.config.update(network_design=design, outputs=size)
                 self.mnist_controls.values["outputs"].set(str(size))
+                if existing is None and equations:
+                    self.mnist_controls.lock_output_size()
                 self.mnist_controls.resume.set(False)
-                self.mnist_topology.reset(size, design)
+                self.mnist_topology.reset(size, design, self.config.get("equation_models"))
             else:
                 self.restore_state = None
                 config = {"format":"studio-mnist-1", "network_design":design, "outputs":size, "preset":"",
@@ -413,10 +447,10 @@ class Editor:
                 self.install(config)
             self.inputs.set("")
             self.output.set("")
-            self.path = Path(f"mnist-{size}.json")
+            self.path = Path(f"mnist-{size}.nsmnist" if equations else f"mnist-{size}.json")
             self.root.title(f"{cells['id']} · Network Studio")
             self.status.set("Схема применена. Укажите параметры опыта и нажмите «Сохранить как…».")
-        return open_builder(self.root, copy.deepcopy(existing), apply)
+        return open_builder(self.root, copy.deepcopy(existing), apply, equations)
 
     def open(self,path):
         cfg=load(path)
@@ -443,12 +477,14 @@ class Editor:
             raise ValueError("populations: добавьте хотя бы одну популяцию.")
         if fmt == "studio-mnist-1":
             compile_design(cfg)
+            from mnist_equations import check_config
+            check_config(cfg)
         self.clear_run_view()
         self.config=cfg
         self.kind=FORMATS.get(fmt,"model")
         self.model_graph.pack_forget()
         self.mnist_topology.pack_forget()
-        self.mnist_topology.reset(cfg.get("outputs", 225) if self.kind == "mnist" else 225, cfg.get("network_design"))
+        self.mnist_topology.reset(cfg.get("outputs", 225) if self.kind == "mnist" else 225, cfg.get("network_design"), cfg.get("equation_models"))
         if self.kind == "mnist":
             self.mnist_topology.pack(fill="both", expand=True)
         elif self.kind == "model":
@@ -527,7 +563,10 @@ class Editor:
                 self.info.set("FP64 · Эйлер, 1 мс · таблица STDP FP32 · парный опыт")
             else:
                 self.mnist_controls=MnistControls(self)
-                self.info.set("FP64 · LIF и следы: экспоненциальный шаг 1 мс · STDP и A-STDP · парные маски")
+                if "equation_models" in c:
+                    self.info.set("Три авторские модели · FP64 · Эйлер, 1 мс · обучение и оценка на выбранном исполнителе")
+                else:
+                    self.info.set("FP64 · LIF и следы: экспоненциальный шаг 1 мс · STDP и A-STDP · парные маски")
         self.lock(False)
 
     def lock(self,yes):
@@ -543,12 +582,17 @@ class Editor:
             self.buttons[name].state(["!disabled"] if self.kind=="model" else ["disabled"])
 
     def open_dialog(self):
-        p=filedialog.askopenfilename(parent=self.root,filetypes=[("Конфигурация","*.json")])
+        p=filedialog.askopenfilename(parent=self.root,filetypes=[("Проекты Network Studio",("*.nsmnist","*.json")),
+                                                               ("Проект MNIST","*.nsmnist"),("Конфигурация","*.json")])
         if p:self.open(p)
 
     def save_dialog(self):
         self.commit_fields()
-        p=filedialog.asksaveasfilename(parent=self.root,defaultextension=".json",initialfile=self.path.name)
+        if "equation_models" in self.config:
+            p=filedialog.asksaveasfilename(parent=self.root,defaultextension=".nsmnist",
+                    filetypes=[("Проект MNIST","*.nsmnist")],initialfile=self.path.with_suffix(".nsmnist").name)
+        else:
+            p=filedialog.asksaveasfilename(parent=self.root,defaultextension=".json",initialfile=self.path.name)
         if p:
             save(p,self.config)
             self.path=Path(p)
@@ -585,7 +629,7 @@ class Editor:
             if outputs != self.mnist_topology.outputs:
                 view = self.mnist_topology
                 directory, progress = view.directory, view.progress
-                view.reset(outputs, self.config.get("network_design"))
+                view.reset(outputs, self.config.get("network_design"), self.config.get("equation_models"))
                 if outputs == self.config["outputs"] and directory is not None:
                     view.set_run(directory, progress)
             self.mnist_topology.activate()
@@ -695,7 +739,7 @@ class Editor:
 
     def launch(self,action,cfg,backend,device,out,inputs):
         extra_args=self.mnist_controls.arguments(action,out,inputs,device) if self.kind=="mnist" else ()
-        if "network_design" in cfg:
+        if "network_design" in cfg or "equation_models" in cfg:
             # Finalize discarded Tk dialog variables on the UI thread before starting workers.
             gc.collect()
         self.stop_event.clear()
@@ -784,9 +828,12 @@ def start(args):
     p=argparse.ArgumentParser()
     p.add_argument("--config",type=Path)
     p.add_argument("--verify",type=Path)
+    p.add_argument("--equations",action="store_true")
     opts=p.parse_args(args)
     root=tk.Tk()
     editor=Editor(root,opts.config)
+    if opts.equations:
+        root.after_idle(editor.edit_equations)
     if opts.verify:
         from verify_editor import verify
         try:

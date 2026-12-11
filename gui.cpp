@@ -425,6 +425,12 @@ void App::toolbar() {
         catch(const std::exception& e){status=e.what();}
         if(narrow)ImGui::CloseCurrentPopup();
     }
+    if(!narrow)inline_if_fits(button_width("Свои уравнения MNIST…"));
+    if(ImGui::Button("Свои уравнения MNIST…")) {
+        try{open_author_editor({},true);status="Открыт редактор уравнений MNIST.";}
+        catch(const std::exception& e){status=e.what();}
+        if(narrow)ImGui::CloseCurrentPopup();
+    }
     if(!narrow)inline_if_fits(button_width("Этапы эксперимента…"));
     if(ImGui::Button("Этапы эксперимента…")){show_stages=true;if(narrow)ImGui::CloseCurrentPopup();}
     if(!narrow)inline_if_fits(button_width("Стимуляторы…"));if(ImGui::Button("Стимуляторы…")){show_stimulators=true;if(narrow)ImGui::CloseCurrentPopup();}

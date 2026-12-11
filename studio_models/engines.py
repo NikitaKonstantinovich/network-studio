@@ -14,7 +14,10 @@ import sys
 import time
 from pathlib import Path
 
-from language import BASE_ENV
+if __package__:
+    from .language import BASE_ENV
+else:
+    from language import BASE_ENV
 
 def devices():
     result = {"devices": [], "pygenn_version": "", "error": ""}

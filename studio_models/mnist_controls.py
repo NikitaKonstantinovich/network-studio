@@ -61,7 +61,8 @@ class MnistControls:
         self.frame.grid(row=0, column=0, columnspan=2, sticky="new")
         self.frame.columnconfigure(0, weight=1)
         authored = "network_design" in self.cfg
-        title = "Параметры опыта" if authored else ("Полный MNIST · 60 000 обучающих и 10 000 тестовых изображений" if full else "Короткий MNIST · 20 обучающих и 10 тестовых изображений")
+        equations = self.cfg.get("equation_models")
+        title = "Параметры опыта" if authored or equations else ("Полный MNIST · 60 000 обучающих и 10 000 тестовых изображений" if full else "Короткий MNIST · 20 обучающих и 10 тестовых изображений")
         protocol = ttk.LabelFrame(self.frame, text=title, padding=(9, 5))
         protocol.grid(row=0, column=0, sticky="ew")
         protocol.columnconfigure(1, weight=1)
@@ -75,14 +76,16 @@ class MnistControls:
             ("Seed генератора", "seed", None),
         )
         self.dataset = None
-        if authored:
+        if authored or equations:
             self.dataset = tk.StringVar(self.root, value=next((k for k,v in DATASETS.items() if v==self.cfg["preset"]), ""))
             picker = self.entry(protocol, 0, 0, "Набор данных", self.dataset, tuple(DATASETS))
             picker.bind("<<ComboboxSelected>>", self.pick_dataset)
-            edit = ttk.Button(protocol, text="Изменить схему…", command=lambda: editor.guard(lambda: editor.build_mnist(edit=True)))
+            edit = ttk.Button(protocol, text="Изменить схему…" if authored else "Задать схему вручную…",
+                              command=lambda: editor.guard(lambda: editor.build_mnist(edit=True)))
             edit.grid(row=0, column=2, columnspan=2, sticky="w", padx=5)
             self.widgets.append(edit)
-        offset = int(authored)
+            self.edit_design = edit
+        offset = int(bool(authored or equations))
         for i, (label, key, choices) in enumerate(fields):
             var = tk.StringVar(self.root, value=self.cfg[key])
             self.values[key] = var
@@ -91,14 +94,25 @@ class MnistControls:
                 ttk.Label(protocol, text="Выходные нейроны (по схеме)").grid(row=row, column=col, sticky="w")
                 ttk.Label(protocol, textvariable=var).grid(row=row, column=col+1, sticky="w")
             else:
-                self.entry(protocol, row, col, label, var, choices)
+                field = self.entry(protocol, row, col, label, var, choices)
+                if key == "outputs":
+                    self.output_picker = field
         base = self.cfg.get("baseline_selection", "last_epoch")
         self.baseline = tk.StringVar(self.root, value=next((k for k, v in BASELINE.items() if v == base), base))
         self.entry(protocol, offset+3, 0, "Базовая сеть", self.baseline, tuple(BASELINE))
         check = ttk.Checkbutton(protocol, text="Третий вариант с авторским астроцитом",
                                 variable=self.calcium, command=self.toggle_astro)
-        check.grid(row=offset+3, column=2, columnspan=2, sticky="w", padx=5)
-        self.widgets.append(check)
+        if equations:
+            check.destroy()
+            names = "   ·   ".join(equations[k]["id"] for k in ("neuron","astrocyte","synapse"))
+            ttk.Label(protocol,text="Подключены модели",font=("Segoe UI",9,"bold")).grid(row=offset+4,column=0,sticky="w")
+            ttk.Label(protocol,text=names,wraplength=430).grid(row=offset+4,column=1,columnspan=3,sticky="w")
+            btn = ttk.Button(protocol,text="Изменить уравнения…",command=lambda:editor.guard(editor.edit_equations))
+            btn.grid(row=offset+3,column=2,columnspan=2,sticky="w",padx=5)
+            self.widgets.append(btn)
+        else:
+            check.grid(row=offset+3, column=2, columnspan=2, sticky="w", padx=5)
+            self.widgets.append(check)
         self.astro_frame = ttk.LabelFrame(self.frame, text="Обратная связь астроцита", padding=(9, 4))
         self.astro_frame.grid(row=1, column=0, sticky="ew", pady=(5, 0))
         self.astro_frame.columnconfigure(1, weight=1)
@@ -124,6 +138,11 @@ class MnistControls:
         cont = ttk.Checkbutton(files, text="Продолжить из контрольной точки в папке результата", variable=self.resume)
         cont.grid(row=4, column=0, columnspan=3, sticky="w")
         self.widgets.append(cont)
+
+    def lock_output_size(self):
+        self.edit_design.configure(text="Изменить схему…")
+        self.output_picker.state(["disabled"])
+        self.widgets.remove(self.output_picker)
 
     def sync_devices(self):
         """Apply the config's device once, even if discovery finishes after open()."""
@@ -199,6 +218,19 @@ class MnistControls:
             raise ValueError("Выберите папку результата MNIST.")
         if resume and (path / "summary.json").is_file():
             raise ValueError("Этот опыт завершён. Для нового запуска выберите «Взять входы завершённого опыта…».")
+        if not resume and "equation_models" in self.cfg:
+            from mnist_equations import replay_differences
+            self.editor.commit_fields()
+            differences = replay_differences(self.cfg, config)
+            if differences:
+                raise ValueError("Для повтора входов согласуйте с исходным опытом поля «" + "», «".join(differences) + "».")
+            self.resume.set(False)
+            self.editor.inputs.set(str(path))
+            self.editor.output.set("")
+            self.editor.clear_run_view()
+            self.editor.mnist_topology.reset(self.cfg["outputs"],self.cfg.get("network_design"),self.cfg["equation_models"])
+            self.editor.status.set("Выбраны расписание входов и маски для ваших уравнений. Укажите новую папку результата.")
+            return
         replay_source = load(evidence).get("replay_directory") if resume else None
         data_dir = self.data.get()
         self.editor.open(path / "config.json")

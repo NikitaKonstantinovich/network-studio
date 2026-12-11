@@ -1,5 +1,7 @@
 # Network Studio на NVIDIA GPU
 
+Для создания трёх собственных моделей и запуска полного MNIST на RTX 3070 нажмите **«Свои уравнения MNIST…»**. Пошаговый пример ручного ввода приведён в [инструкции к редактору уравнений](digits/EQUATION_MODELS_RU.md).
+
 ## Сборка для Windows
 
 Из корня рабочей копии выполните команды в PowerShell. Нужны Python x64 с Tk, CMake, Visual Studio с компонентом C++ x64 и Windows SDK. Для GeNN установите совместимые драйвер NVIDIA и CUDA Toolkit. Проверенная комбинация для RTX 3070 — Python 3.13, GeNN 5.5.0, CUDA Toolkit 12.6, драйвер 576.80. Установщик использует Git и создаёт локальную среду в `build/genn-env`.

@@ -11,7 +11,12 @@ from .data import CHECKSUMS, ROOT, application_version, digest, load_data
 from .curves import plot
 from .network import Reference, assign_labels, encode, normalize, predict, topology
 from .resume import Journal, atomic_json, atomic_npz, implementation_hash, output_lock
-from .designed import authored_rules, checkpoint_hash, DesignedReference
+from .designed import authored_rules, DesignedReference
+from .equation_network import EquationReference, execution_digest
+try:
+    from ..mnist_equations import check_config
+except ImportError:
+    from mnist_equations import check_config
 
 
 def rng(seed, stream):
@@ -42,12 +47,13 @@ def stats(values):
 def run(config, output, data=None, download=False, inputs=None, *, resume=False, checkpoint_every=128):
     if type(checkpoint_every) is not int or checkpoint_every < 1:
         raise ValueError("checkpoint_every must be a positive integer")
+    bundle = check_config(config)
     recipes = authored_rules(config)
     out = Path(output).resolve()
     with output_lock(out, resume):
-        return _run(config,out,data,download,inputs,resume,checkpoint_every,recipes)
+        return _run(config,out,data,download,inputs,resume,checkpoint_every,recipes,bundle)
 
-def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes):
+def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes,bundle):
     identity_file = out / ".mnist-state" / "identity.json"
     previous = json.loads(identity_file.read_text(encoding="utf-8")) if resume else {}
     if resume:
@@ -89,7 +95,12 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes):
     from .feedback import Feedback
     feedback = Feedback(config["astro_model"]) if config["calcium_control"] else None
     frozen = None
-    if config["backend"] == "genn":
+    if bundle and config["backend"] == "genn":
+        from .equation_genn import EquationGenn
+        engine = EquationGenn(bundle, recipes, n, bins, ROOT / "build/mnist-genn", config.get("device", 0))
+    elif bundle:
+        engine = EquationReference(bundle, recipes)
+    elif config["backend"] == "genn":
         from .frozen import FrozenEvaluation
         from .genn_network import GennNetwork
         device = config.get("device", 0)
@@ -111,7 +122,7 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes):
         # Capture time is a measurement. Kernel identity and algorithm stay in the checkpoint.
         engine_identity["cuda_graph"] = {k:v for k,v in engine_identity["cuda_graph"].items() if k != "capture_s"}
     identity = {"format":"studio-mnist-1-image-checkpoint", "config_sha256":digest(out/"config.json"),
-                "inputs_sha256":digest(out/"inputs.npz"), "implementation":checkpoint_hash(implementation_hash(), config),
+                "inputs_sha256":digest(out/"inputs.npz"), "implementation":execution_digest(implementation_hash(), config),
                 "replay_directory":str(inputs) if inputs else None,
                 "replay_summary_sha256":digest(inputs/"summary.json") if inputs else None,
                 "dataset":CHECKSUMS if config["preset"] == "full" else digest(Path(__file__).with_name("mnist-smoke.npz")),
@@ -163,7 +174,7 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes):
     healthy = np.ones((784, n), dtype=bool)
     weights = rng(seed, 2).uniform(0., 1., size=(784, n))
     normalize(weights, healthy)
-    theta = np.zeros(n)
+    theta = np.full(n, bundle.initial_carry, dtype=float) if bundle else np.zeros(n)
     if not resume:
         atomic_npz(out / "initial.npz", weights=weights, theta=theta)
     candidates = []
@@ -248,6 +259,10 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes):
     if "network_design" in config:
         from .designed import compile_design
         summary["learning_rules"] = compile_design(config)
+    if bundle:
+        summary["topology"].pop("adaptive_lif")
+        summary["topology"].update(output_neurons=n, astrocytes=n, authored_models=engine.info["model_ids"])
+        summary["equation_implementation_sha256"] = identity["implementation"]
     if frozen is not None:
         summary["frozen_evaluation"] = dict(frozen.info, memory_fallback_this_session=frozen.memory_fallback)
     atomic_json(out / "summary.json", summary)

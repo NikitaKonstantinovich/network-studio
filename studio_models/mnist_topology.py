@@ -237,7 +237,7 @@ class MnistTopology(ttk.Frame):
         selection.grid(row=0, column=0, sticky="w")
         self.neuron = tk.StringVar(value="0")
         self.source = tk.StringVar(value="0")
-        ttk.Label(selection, text="Нейрон LIF").pack(side="left")
+        ttk.Label(selection, text="Выходной нейрон").pack(side="left")
         self.neuron_box = ttk.Spinbox(selection, from_=0, to=224, width=6, textvariable=self.neuron, command=self.draw_map)
         self.neuron_box.pack(side="left", padx=(4, 12))
         ttk.Label(selection, text="Вход").pack(side="left")
@@ -271,13 +271,22 @@ class MnistTopology(ttk.Frame):
             if self.timer is not None:
                 self.after_cancel(self.timer)
 
-    def reset(self, outputs, design=None):
+    def reset(self, outputs, design=None, equations=None):
         self.design = design
+        self.equations = equations
+        self.overview.configure(height=119 if equations else 59)
+        self.cell_name = equations["neuron"]["id"] if equations else "LIF"
         self.outputs = int(outputs)
+        details = []
         if design:
             edges = [f"{p['id']} ({p['source']} → {p['target']})" for p in design["projections"]]
             branches = [f"{RULES[r['role']]} — {r['id']}" for r in design["rules"]]
-            self.design_info.configure(text=" · ".join(edges) + "\n" + " · ".join(branches))
+            details.extend((" · ".join(edges), " · ".join(branches)))
+        if equations:
+            details.append(f"Входы → {equations['synapse']['id']} → {self.cell_name} · "
+                           f"{outputs} астроцитов {equations['astrocyte']['id']} · gain → нейрон и его входные синапсы")
+        if details:
+            self.design_info.configure(text="\n".join(details))
             self.design_info.grid()
         else:
             self.design_info.grid_remove()
@@ -379,6 +388,9 @@ class MnistTopology(ttk.Frame):
         c, n = self.overview, self.outputs
         c.delete("all")
         width = max(570, c.winfo_width())
+        if self.equations:
+            self.draw_equations(width)
+            return
         left, right = width*.14, width*.60
         labels = ("784 входа · 28 × 28", f"{n} нейронов LIF")
         if self.design:
@@ -394,6 +406,32 @@ class MnistTopology(ttk.Frame):
                       fill="#945c4b", width=2)
         c.create_line(right+23, 45, right+33, 45, fill="#945c4b", width=2)
         c.create_text(right+98, 29, anchor="w", text=f"{n*(n-1):,} тормозных\nбез самосвязей".replace(",", " "), fill="#765143")
+
+    def draw_equations(self, width):
+        c, eq, n = self.overview, self.equations, self.outputs
+        pixel, contact, neuron, astro = (width*f for f in (.13,.45,.82,.63))
+        half = min(96, width*.115)
+        def node(x,y,name,detail,fill,outline):
+            c.create_rectangle(x-half,y-19,x+half,y+19,fill=fill,outline=outline)
+            c.create_text(x,y-7,text=name if len(name)<=16 else name[:15]+"…",fill="#233740")
+            c.create_text(x,y+9,text=detail,fill="#445b64")
+        def line(*points,color):
+            c.create_line(*points,arrow="last",width=2,fill=color)
+        line(pixel+half,25,contact-half,25,color="#377a80")
+        line(contact+half,25,neuron-half,25,color="#377a80")
+        c.create_text((contact+neuron)/2,14,text="current",fill="#315a63")
+        line(neuron+10,45,neuron+10,89,astro+half,89,color="#796582")
+        c.create_text(neuron+15,63,text="firing",anchor="w",fill="#655472")
+        line(astro-half,89,contact,89,contact,45,color="#55784d")
+        line(contact+20,45,contact+20,57,astro-29,57,astro-29,69,color="#377a80")
+        c.create_text((contact+astro)/2,52,text="drive",fill="#315a63")
+        line(astro,69,astro,56,neuron-20,56,neuron-20,45,color="#55784d")
+        c.create_text(contact+5,73,text="gain",anchor="w",fill="#415e39")
+        c.create_text(astro+8,55,text="gain",anchor="sw",fill="#415e39")
+        node(pixel,25,"Пиксели MNIST","784 · 28 × 28","#fff","#97acb2")
+        node(contact,25,eq["synapse"]["id"],f"{784*n:,} контактов".replace(","," "),"#fff","#97acb2")
+        node(neuron,25,eq["neuron"]["id"],f"{n} нейронов","#eef4f7","#86a7b3")
+        node(astro,89,eq["astrocyte"]["id"],f"{n} астроцитов","#eef5ed","#97ac8b")
 
     def pick_pixel(self, event):
         x = max(0, min(27, (event.x-1)//self.scale))
@@ -414,7 +452,7 @@ class MnistTopology(ttk.Frame):
             self.counts.set("")
             self.inspect.set(f"Допустимые индексы: нейрон 0…{self.outputs-1}, вход 0…783.")
             return
-        lateral = f"LIF[{j}] · {self.outputs-1} входящих и {self.outputs-1} исходящих тормозных связей, вес −120"
+        lateral = f"{self.cell_name}[{j}] · {self.outputs-1} входящих и {self.outputs-1} исходящих тормозных связей, вес −120"
         if self.matrix is None:
             self.counts.set(lateral)
             self.inspect.set("Вес и состояние контакта доступны в снимке.")
@@ -424,12 +462,12 @@ class MnistTopology(ttk.Frame):
         column, mask = weights[:, j], alive[:, j]
         selected_alive = int(mask.sum())
         self.counts.set(f"Вся сеть · маска 1: {active:,} · повреждено: {weights.size-active:,} · вес 0 при маске 1: {zero:,}\n"
-                        f"Входы LIF[{j}] · маска 1: {selected_alive} из 784 · вес 0 при маске 1: {int((mask & (column == 0)).sum())}\n"
+                        f"Входы {self.cell_name}[{j}] · маска 1: {selected_alive} из 784 · вес 0 при маске 1: {int((mask & (column == 0)).sum())}\n"
                         f"{lateral}".replace(",", " "))
         x, y = p%28, p//28
         def state(idx):
             return "повреждён" if not mask[idx] else "нулевой вес" if column[idx] == 0 else "сохранён"
-        self.inspect.set(f"Вход {p} ({x}, {y}) → LIF[{j}] · w = {column[p]:.8g} · {state(p)}")
+        self.inspect.set(f"Вход {p} ({x}, {y}) → {self.cell_name}[{j}] · w = {column[p]:.8g} · {state(p)}")
         for yy in range(max(0,y-1), min(28,y+2)):
             for xx in range(max(0,x-1), min(28,x+2)):
                 idx = yy*28+xx
