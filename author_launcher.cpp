@@ -71,6 +71,7 @@ static int launch(std::vector<std::wstring> args,bool gui) {
     static EditorProcess editor;
     if(gui && editor.process && WaitForSingleObject(editor.process,0)==WAIT_TIMEOUT)
         throw std::runtime_error("Закройте открытый редактор или используйте в нём кнопку «Открыть».");
+    const auto script=script_path();
     std::wstring python=L"python.exe";
     DWORD size=GetEnvironmentVariableW(L"NETWORK_STUDIO_PYTHON",nullptr,0);
     if(size) {
@@ -78,7 +79,17 @@ static int launch(std::vector<std::wstring> args,bool gui) {
         DWORD length=GetEnvironmentVariableW(L"NETWORK_STUDIO_PYTHON",configured.data(),size);
         if(length>0 && length<size){configured.resize(length);python=std::move(configured);}
     }
-    std::wstring cmd=quote(python)+L" -X utf8 "+quote(script_path().wstring());
+    if(!size && !args.empty() && args.front()==L"editor") {
+        auto parent=script.parent_path().parent_path();
+        for(int i=0;i<3 && parent!=parent.root_path();++i,parent=parent.parent_path()) {
+            for(const auto& env : {parent/L"genn-env",parent/L"build"/L"genn-env"}) {
+                const auto candidate=env/L"Scripts"/L"python.exe";
+                if(fs::is_regular_file(candidate)) { python=candidate.wstring();break; }
+            }
+            if(python!=L"python.exe")break;
+        }
+    }
+    std::wstring cmd=quote(python)+L" -X utf8 "+quote(script.wstring());
     for(const auto& arg:args)cmd+=L" "+quote(arg);
     STARTUPINFOW start{};start.cb=sizeof(start);PROCESS_INFORMATION process{};
     HANDLE job=CreateJobObjectW(nullptr,nullptr);

@@ -15,7 +15,10 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from mnist_results import ResultWatch, comparison, completed
+from mnist_topology import MnistTopology, phase_name
 from app import HERE, FORMATS, ModelRun, Worker, interpreter, load, save, spawn, stop_tree
+from mnist_controls import MnistControls, PRESETS as MNIST_PRESETS, open_preset as open_mnist_preset
 
 
 class Editor:
@@ -24,6 +27,9 @@ class Editor:
         root.title("Network Studio · Авторские модели")
         root.geometry("970x740")
         self.updates = queue.Queue()
+        self.result_watch = ResultWatch(self.updates)
+        self.compare_busy = False
+        self.last_result_parent = None
         self.job = self.process = self.worker = None
         self.stop_event = threading.Event()
         self.gate = threading.Condition()
@@ -52,9 +58,10 @@ class Editor:
             self.edit_buttons.append(b)
         presets = ttk.Menubutton(bar, text="Примеры")
         menu = tk.Menu(presets, tearoff=False)
-        for label, file in [("Замкнутая сеть", "examples/closed_loop.json"), ("Лабиринт", "navigation/maze.json"),
-                            ("MNIST", "digits/smoke.json"), ("MNIST с авторским астроцитом", "digits/calcium.json")]:
+        for label, file in [("Замкнутая сеть", "examples/closed_loop.json"), ("Лабиринт", "navigation/maze.json")]:
             menu.add_command(label=label, command=lambda f=file: self.guard(lambda: self.open(HERE/f)))
+        for entry in MNIST_PRESETS:
+            menu.add_command(label=entry[0], command=lambda item=entry: self.guard(lambda: open_mnist_preset(self, *item)))
         presets.configure(menu=menu)
         presets.pack(side="left")
         self.edit_buttons.append(presets)
@@ -68,13 +75,15 @@ class Editor:
         self.tabs.add(self.model, text="Модель")
         self.tabs.add(self.graph, text="Контакты популяции")
         self.tabs.add(self.results, text="Результаты")
-        gbar=ttk.Frame(self.graph)
+        self.mnist_topology = MnistTopology(self.graph)
+        self.model_graph = ttk.Frame(self.graph)
+        gbar=ttk.Frame(self.model_graph)
         gbar.pack(fill="x")
         ttk.Label(gbar,text="Индекс клетки или контакта").pack(side="left")
         ttk.Entry(gbar,textvariable=self.graph_number,width=10).pack(side="left",padx=6)
         ttk.Button(gbar,text="Показать",command=lambda:self.guard(self.show_fragment)).pack(side="left")
-        ttk.Label(self.graph,textvariable=self.graph_text).pack(anchor="w",pady=5)
-        self.neighbors=tk.Listbox(self.graph,font=("Consolas",10))
+        ttk.Label(self.model_graph,textvariable=self.graph_text).pack(anchor="w",pady=5)
+        self.neighbors=tk.Listbox(self.model_graph,font=("Consolas",10))
         self.neighbors.pack(fill="both",expand=True)
         self.tabs.bind("<<NotebookTabChanged>>",lambda _:self.guard(self.show_fragment) if self.tabs.select()==str(self.graph) else None)
         selector = ttk.Frame(self.model)
@@ -97,6 +106,16 @@ class Editor:
         self.form.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.configure(yscrollcommand=scroll.set)
         self.form.columnconfigure(1, weight=1)
+        result_bar = ttk.Frame(self.results)
+        result_bar.pack(fill="x", pady=(0, 4))
+        self.archive_button = ttk.Button(result_bar, text="Открыть результат MNIST…", command=lambda: self.guard(self.open_result))
+        self.archive_button.pack(side="left", padx=(0, 4))
+        self.edit_buttons.append(self.archive_button)
+        self.compare_button = ttk.Button(result_bar, text="Сравнить с таблицей 2…", command=lambda: self.guard(self.compare_results))
+        self.compare_button.pack(side="left")
+        self.run_progress = tk.StringVar()
+        ttk.Label(self.results, textvariable=self.run_progress, wraplength=850).pack(anchor="w")
+        self.progress_bar = ttk.Progressbar(self.results, maximum=100)
         self.curves={}
         self.selected_curve=tk.StringVar()
         self.curve_box=ttk.Combobox(self.results,textvariable=self.selected_curve,state="readonly")
@@ -106,6 +125,9 @@ class Editor:
         self.chart.pack(fill="x")
         self.chart.bind("<Configure>",lambda _:self.draw_curve())
         self.report = tk.Text(self.results, wrap="word", state="disabled",height=9)
+        report_scroll=ttk.Scrollbar(self.results, command=self.report.yview)
+        report_scroll.pack(side="right", fill="y")
+        self.report.configure(yscrollcommand=report_scroll.set)
         self.report.pack(fill="both", expand=True)
         bottom = ttk.Frame(root, padding=8)
         bottom.pack(fill="x")
@@ -156,10 +178,13 @@ class Editor:
         while not self.updates.empty():
             kind,value=self.updates.get()
             if kind=="devices":
-                self.device_ids={f"{d['name']} · {d['architecture']} · {d['memory_mib']} MiB":d['id'] for d in value["devices"]}
+                self.device_ids={f"GPU {d['id']} · {d['name']} · {d['architecture']} · {d['memory_mib']} MiB":d['id'] for d in value["devices"]}
                 names=list(self.device_ids)
                 self.device_box["values"]=names
-                self.device_name.set(names[0] if names else "CUDA-устройства отсутствуют")
+                if self.kind=="mnist":
+                    self.mnist_controls.sync_devices()
+                elif self.device_name.get() not in self.device_ids:
+                    self.device_name.set(names[0] if names else "CUDA-устройства отсутствуют")
                 if value.get("error"):self.status.set(value["error"])
             elif kind=="progress":
                 self.status.set(value)
@@ -170,7 +195,26 @@ class Editor:
             elif kind=="summary":
                 summary,directory=value
                 self.show_summary(summary,Path(directory))
+            elif kind=="mnist_live":
+                token, directory, progress, curves, lines = value
+                if token is self.result_watch.event:
+                    self.show_live(directory, progress, curves, lines)
+            elif kind=="mnist_watch_error":
+                token, error = value
+                if token is self.result_watch.event:
+                    self.run_progress.set("Ошибка чтения измерений · " + error)
+            elif kind in ("comparison_ready", "comparison_failed"):
+                self.compare_busy=False
+                self.compare_button.state(["!disabled"])
+                if kind=="comparison_ready":
+                    from mnist_comparison import show
+                    self.guard(lambda: show(self.root,value))
+                    if not self.job:self.status.set("Сравнение двух серий готово.")
+                else:
+                    self.status.set(value)
+                    messagebox.showerror("Сравнение MNIST",value,parent=self.root)
             elif kind=="finished":
+                self.result_watch.stop()
                 self.job=None
                 self.lock(False)
                 self.status.set(value)
@@ -185,8 +229,11 @@ class Editor:
         points=[p for _,xy in series for p in xy]
         if not points:return
         xmin=min(x for x,y in points);xmax=max(x for x,y in points)
-        ymin=0 if ylabel=="%" else min(y for x,y in points)
-        ymax=100 if ylabel=="%" else max(y for x,y in points)
+        ymin=min(y for x,y in points)
+        ymax=max(y for x,y in points)
+        if ylabel=="%":
+            ymin=max(0,math.floor(ymin/5)*5-5)
+            ymax=min(100,math.ceil(ymax/5)*5+5)
         if ymin==ymax:ymax=ymin+1
         if xmin==xmax:xmax=xmin+1
         left,top,right,bottom=62,22,max(100,c.winfo_width()-36),c.winfo_height()-30
@@ -210,12 +257,81 @@ class Editor:
                     px,py=pos(x,y);c.create_oval(px-3,py-3,px+3,py+3,fill=color,outline="")
             c.create_text(left+idx*180,4,text=label,fill=color,anchor="nw")
 
-    def display(self, value):
+    def display(self, value, select=True):
         self.report.configure(state="normal")
         self.report.delete("1.0","end")
         self.report.insert("1.0",value if isinstance(value,str) else json.dumps(value,ensure_ascii=False,indent=2))
         self.report.configure(state="disabled")
-        self.tabs.select(self.results)
+        if select:self.tabs.select(self.results)
+
+    def set_curves(self, curves):
+        selected = self.selected_curve.get()
+        self.curves = curves
+        self.curve_box["values"] = list(curves)
+        self.selected_curve.set(selected if selected in curves else next(iter(curves), ""))
+        self.draw_curve()
+
+    def start_result_watch(self, cfg, directory):
+        self.result_watch.start(cfg, directory)
+        self.mnist_topology.set_run(directory)
+        self.run_progress.set("Подготовка расчёта…")
+        self.progress_bar.configure(value=0)
+        self.progress_bar.pack(fill="x", before=self.curve_box, pady=(0, 4))
+        self.set_curves({})
+        self.display(str(directory), select=False)
+
+    def show_live(self, directory, progress, curves, lines):
+        total = progress.get("total_images", 0)
+        done = progress.get("completed_images", 0)
+        if total:
+            pct = 100 * done / total
+            stage = phase_name(progress.get("stage", "Завершено"))
+            info = f"{pct:.2f}% · {done:,} / {total:,} предъявлений · {stage}".replace(",", " ")
+            if "phase_images" in progress:
+                info += f" · {progress['phase_image']} / {progress['phase_images']} на этапе"
+            self.run_progress.set(info)
+            self.progress_bar.configure(value=pct)
+            if self.job:self.status.set(info)
+        self.mnist_topology.set_run(directory, progress)
+        if curves != self.curves:self.set_curves(curves)
+        lines = lines or ["Первые значения точности появятся после проверки сети на тестовых изображениях."]
+        self.display("\n".join([str(directory), *lines]), select=False)
+
+    def open_result(self):
+        path = filedialog.askdirectory(parent=self.root, title="Папка результата MNIST", initialdir=self.last_result_parent)
+        if not path:return
+        directory = Path(path)
+        config = load(directory/"config.json")
+        if config.get("format") != "studio-mnist-1":
+            raise ValueError("Выберите папку опыта MNIST.")
+        if not (directory/"summary.json").is_file():
+            raise ValueError("Выберите папку завершённого опыта. Прерванный опыт можно продолжить на вкладке «Модель».")
+        summary = load(directory/"summary.json")
+        if summary.get("config") != config or "equal_budget" not in summary:
+            raise ValueError("Сводка и настройки выбранного результата MNIST расходятся.")
+        self.open(directory/"config.json")
+        self.last_result_parent = directory.parent
+        self.show_summary(summary,directory)
+        self.status.set(f"Открыт завершённый опыт · {directory}")
+
+    def compare_results(self):
+        if self.compare_busy:return
+        directories = []
+        initial = self.last_result_parent
+        for n in (225,400):
+            path = filedialog.askdirectory(parent=self.root, title=f"Завершённый полный MNIST · папка для {n} выходов", initialdir=initial)
+            if not path:return
+            directories.append(Path(path))
+            initial = Path(path).parent
+        self.compare_busy=True
+        self.compare_button.state(["disabled"])
+        self.status.set("Проверка двух полных серий для сравнения с таблицей 2…")
+        def compare():
+            try:
+                self.updates.put(("comparison_ready", comparison(directories)))
+            except Exception as exc:
+                self.updates.put(("comparison_failed", str(exc)))
+        threading.Thread(target=compare, daemon=True).start()
 
     def show_summary(self, s, directory):
         self.curves={}
@@ -236,12 +352,14 @@ class Editor:
                     lines.append(f"  {label}: {r['success']}/{r['trials']} успешно, {r['timeouts']} тайм-аутов, "
                                  f"медиана ходов {r['median_successful_steps']} (совместные {r['median_on_common_successes']})")
         elif "table2_report" in s:
-            lines += [f"До повреждения {s['baseline_percent']:.2f}% · после повреждения {s['faulty']['mean_percent']:.2f}%"
-                      f" · после нормировки {s['normalized']['mean_percent']:.2f}%"]
-            self.curves["Точность восстановления"]=("Обработано изображений","%",
-                [(name,[(p["images"],p["mean_percent"]) for p in curve]) for name,curve in s["equal_budget"].items()])
-            for name,curve in s["equal_budget"].items():
-                lines.append(name+" · "+", ".join(f"{p['images']} изображений: {p['mean_percent']:.2f}%" for p in curve))
+            self.result_watch.stop()
+            self.last_result_parent = directory.parent
+            self.mnist_topology.set_run(directory, {"status": "complete"})
+            self.run_progress.set("100% · расчёт завершён")
+            self.progress_bar.configure(value=100)
+            self.progress_bar.pack(fill="x", before=self.curve_box, pady=(0, 4))
+            self.curves, rows = completed(s)
+            lines += rows
         else:
             with (directory/"trace.csv").open(encoding="utf-8",newline="") as f:
                 reader=csv.DictReader(f)
@@ -284,9 +402,21 @@ class Editor:
             raise ValueError("Требуется конфигурация авторской модели, лабиринта или MNIST.")
         if fmt=="studio-author-1" and not cfg.get("populations"):
             raise ValueError("populations: добавьте хотя бы одну популяцию.")
+        self.result_watch.stop()
+        self.run_progress.set("")
+        self.progress_bar.pack_forget()
+        self.set_curves({})
+        self.display("", select=False)
         self.config=cfg
         self.kind=FORMATS.get(fmt,"model")
-        self.tabs.tab(self.graph,state="normal" if self.kind=="model" else "disabled")
+        self.model_graph.pack_forget()
+        self.mnist_topology.pack_forget()
+        self.mnist_topology.reset(cfg.get("outputs", 225) if self.kind == "mnist" else 225)
+        if self.kind == "mnist":
+            self.mnist_topology.pack(fill="both", expand=True)
+        elif self.kind == "model":
+            self.model_graph.pack(fill="both", expand=True)
+        self.tabs.tab(self.graph, text="Топология MNIST" if self.kind == "mnist" else "Контакты популяции")
         self.graph_number.set("0")
         modes={"model":("reference","genn"),"maze":("cpu","cuda"),"mnist":("cpu","genn")}[self.kind]
         self.backend_box["values"]=modes
@@ -301,6 +431,7 @@ class Editor:
 
     def commit_fields(self):
         if self.restore_state is not None:return
+        if self.kind=="mnist":self.mnist_controls.commit()
         changes=[]
         for target,key,var,convert in self.fields:
             try:value=convert(var.get())
@@ -328,7 +459,9 @@ class Editor:
         self.render_fields(False)
 
     def render_fields(self,commit=True):
-        if commit:self.commit_fields()
+        if commit:
+            self.commit_fields()
+            if self.kind=="mnist":return
         for child in self.form.winfo_children():child.destroy()
         self.fields=[]
         c=self.config
@@ -356,19 +489,19 @@ class Editor:
                 for k in ("seed","smoke_trials","smoke_steps"):self.field(k,c,k,int)
                 self.info.set("FP64 · Эйлер, 1 мс · таблица STDP FP32 · парный опыт")
             else:
-                for k in ("outputs","bins","repeats","recovery_epochs","seed"):self.field(k,c,k,int)
-                if c.get("calcium_control"):
-                    for s in c["astro_model"]["states"]:
-                        self.field(f"d({s['name']})/dt",s,"rhs")
+                self.mnist_controls=MnistControls(self)
                 self.info.set("FP64 · LIF и следы: экспоненциальный шаг 1 мс · STDP и A-STDP · парные маски")
         self.lock(False)
 
     def lock(self,yes):
+        self.tabs.tab(self.graph, state="normal" if self.kind in ("model", "mnist") else "disabled")
+        if self.kind=="mnist":self.mnist_controls.lock(yes)
         for b in self.edit_buttons:b.state(["disabled"] if yes else ["!disabled"])
         for b in (self.pop_box,self.type_box,self.backend_box,self.device_box):
             b.configure(state="disabled" if yes else "readonly")
         for w in self.form.winfo_children():
             if isinstance(w,ttk.Entry):w.state(["disabled"] if yes else ["!disabled"])
+        self.buttons["Контрольная точка…"].state(["!disabled"] if self.kind=="model" else ["disabled"])
         for name in ("Шаг","Пауза"):
             self.buttons[name].state(["!disabled"] if self.kind=="model" else ["disabled"])
 
@@ -386,22 +519,40 @@ class Editor:
 
     def json_dialog(self):
         self.commit_fields()
-        w=tk.Toplevel(self.root)
-        w.title("Конфигурация модели и связей")
-        w.transient(self.root)
-        area=tk.Text(w,width=95,height=32,undo=True)
-        area.pack(fill="both",expand=True)
-        area.insert("1.0",json.dumps(self.config,ensure_ascii=False,indent=2))
-        def apply():
-            try:self.install(json.loads(area.get("1.0","end")))
-            except Exception as exc:
-                messagebox.showerror("Поле конфигурации",str(exc),parent=w)
-                return
-            w.destroy()
-        ttk.Button(w,text="Применить",command=apply).pack()
-        w.grab_set()
+        from json_editor import edit_json
+
+        previous = self.config
+        population = self.population.get()
+        tab = self.tabs.select()
+
+        def apply(candidate):
+            try:
+                self.install(candidate)
+            except Exception:
+                # A partially rendered population can fail after install()
+                # has replaced self.config and cleared the editable fields.
+                if self.config is candidate:
+                    self.install(previous)
+                    self.population.set(population)
+                    self.render_fields(False)
+                    self.tabs.select(tab)
+                raise
+
+        edit_json(self.root, self.config, apply)
 
     def show_fragment(self):
+        if self.kind == "mnist":
+            outputs = int(self.mnist_controls.values["outputs"].get())
+            if outputs not in (225, 400):
+                raise ValueError("MNIST поддерживает 225 или 400 выходных нейронов.")
+            if outputs != self.mnist_topology.outputs:
+                view = self.mnist_topology
+                directory, progress = view.directory, view.progress
+                view.reset(outputs)
+                if outputs == self.config["outputs"] and directory is not None:
+                    view.set_run(directory, progress)
+            self.mnist_topology.activate()
+            return
         if self.kind!="model":return
         name=self.population.get()
         index=int(self.graph_number.get())
@@ -423,6 +574,9 @@ class Editor:
                             f" · во всей сети {total} контактов")
 
     def record_dialog(self):
+        if self.kind=="mnist":
+            self.tabs.select(self.results)
+            return
         if self.kind!="model":
             self.json_dialog()
             return
@@ -479,7 +633,8 @@ class Editor:
     def validate(self):
         self.commit_fields()
         cfg=copy.deepcopy(self.config)
-        self.launch("validate",cfg,self.backend.get(),self.device_ids.get(self.device_name.get(),0),"","")
+        out,inputs=(self.output.get(),self.inputs.get()) if self.kind=="mnist" else ("","")
+        self.launch("validate",cfg,self.backend.get(),self.device_ids.get(self.device_name.get(),0),out,inputs)
 
     def begin(self,continuous):
         if self.job:
@@ -502,13 +657,16 @@ class Editor:
                     self.output.get(),self.inputs.get())
 
     def launch(self,action,cfg,backend,device,out,inputs):
+        extra_args=self.mnist_controls.arguments(action,out,inputs,device) if self.kind=="mnist" else ()
         self.stop_event.clear()
         self.status.set("Проверка модели…" if action=="validate" else "Подготовка расчёта…")
-        self.job=threading.Thread(target=self.execute,args=(action,cfg,backend,device,out,inputs),daemon=True)
+        self.job=threading.Thread(target=self.execute,args=(action,cfg,backend,device,out,inputs,extra_args),daemon=True)
         self.lock(True)
+        if action=="run" and self.kind=="mnist":
+            self.start_result_watch(cfg, Path(out))
         self.job.start()
 
-    def execute(self,action,cfg,backend,device,out,inputs):
+    def execute(self,action,cfg,backend,device,out,inputs,extra_args=()):
         run=None
         try:
             if cfg["format"] in FORMATS:
@@ -518,6 +676,10 @@ class Editor:
                     save(current,cfg)
                     cmd=[sys.executable,"-X","utf8",str(HERE/"app.py"),"--config",str(current),
                          "--backend",backend,"--device",str(device)]
+                    if "--resume-run" in extra_args:
+                        # Resume with the exact saved config, including its original device field.
+                        cmd=[interpreter(),"-X","utf8",str(HERE/"mnist.py"),"--config",str(current)]
+                    cmd.extend(extra_args)
                     if action=="validate":cmd+=["--validate"]
                     else:cmd+=["--output",out]
                     if inputs:cmd+=["--inputs",inputs]
@@ -573,6 +735,7 @@ class Editor:
 
     def close(self):
         self.closed=True
+        self.result_watch.stop()
         self.stop()
         self.root.destroy()
 
