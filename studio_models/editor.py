@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import copy
 import csv
+import gc
 import math
 import json
 import os
@@ -15,6 +16,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from mnist_design import compile_design, populations as mnist_populations
 from mnist_results import ResultWatch, comparison, completed
 from mnist_topology import MnistTopology, phase_name
 from app import HERE, FORMATS, ModelRun, Worker, interpreter, load, save, spawn, stop_tree
@@ -51,7 +53,8 @@ class Editor:
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
         self.edit_buttons = []
-        for label, action in [("Открыть…", self.open_dialog), ("Сохранить как…", self.save_dialog),
+        for label, action in [("Собрать сеть MNIST…", self.build_mnist), ("Открыть…", self.open_dialog),
+                              ("Сохранить как…", self.save_dialog),
                               ("JSON…", self.json_dialog), ("Наблюдения…", self.record_dialog), ("Проверить", self.validate)]:
             b = ttk.Button(bar, text=label, command=lambda f=action: self.guard(f))
             b.pack(side="left", padx=2)
@@ -379,6 +382,42 @@ class Editor:
         self.display("\n".join(lines))
         self.root.after_idle(self.draw_curve)
 
+    def clear_run_view(self):
+        self.result_watch.stop()
+        self.run_progress.set("")
+        self.progress_bar.pack_forget()
+        self.set_curves({})
+        self.display("", select=False)
+
+    def build_mnist(self, edit=False):
+        from mnist_builder import open_builder
+        existing = self.config.get("network_design") if edit else None
+
+        def apply(design):
+            _, cells = mnist_populations(design)
+            size = cells["size"]
+            compile_design({"network_design": design, "outputs": size})
+            if edit:
+                if design == existing:
+                    return
+                self.clear_run_view()
+                self.config.update(network_design=design, outputs=size)
+                self.mnist_controls.values["outputs"].set(str(size))
+                self.mnist_controls.resume.set(False)
+                self.mnist_topology.reset(size, design)
+            else:
+                self.restore_state = None
+                config = {"format":"studio-mnist-1", "network_design":design, "outputs":size, "preset":"",
+                          "backend":"genn", "bins":"", "peak_hz":"", "seed":"", "repeats":"",
+                          "recovery_epochs":"", "baseline_selection":"", "calcium_control":False}
+                self.install(config)
+            self.inputs.set("")
+            self.output.set("")
+            self.path = Path(f"mnist-{size}.json")
+            self.root.title(f"{cells['id']} · Network Studio")
+            self.status.set("Схема применена. Укажите параметры опыта и нажмите «Сохранить как…».")
+        return open_builder(self.root, copy.deepcopy(existing), apply)
+
     def open(self,path):
         cfg=load(path)
         from app import version
@@ -402,16 +441,14 @@ class Editor:
             raise ValueError("Требуется конфигурация авторской модели, лабиринта или MNIST.")
         if fmt=="studio-author-1" and not cfg.get("populations"):
             raise ValueError("populations: добавьте хотя бы одну популяцию.")
-        self.result_watch.stop()
-        self.run_progress.set("")
-        self.progress_bar.pack_forget()
-        self.set_curves({})
-        self.display("", select=False)
+        if fmt == "studio-mnist-1":
+            compile_design(cfg)
+        self.clear_run_view()
         self.config=cfg
         self.kind=FORMATS.get(fmt,"model")
         self.model_graph.pack_forget()
         self.mnist_topology.pack_forget()
-        self.mnist_topology.reset(cfg.get("outputs", 225) if self.kind == "mnist" else 225)
+        self.mnist_topology.reset(cfg.get("outputs", 225) if self.kind == "mnist" else 225, cfg.get("network_design"))
         if self.kind == "mnist":
             self.mnist_topology.pack(fill="both", expand=True)
         elif self.kind == "model":
@@ -548,7 +585,7 @@ class Editor:
             if outputs != self.mnist_topology.outputs:
                 view = self.mnist_topology
                 directory, progress = view.directory, view.progress
-                view.reset(outputs)
+                view.reset(outputs, self.config.get("network_design"))
                 if outputs == self.config["outputs"] and directory is not None:
                     view.set_run(directory, progress)
             self.mnist_topology.activate()
@@ -658,6 +695,9 @@ class Editor:
 
     def launch(self,action,cfg,backend,device,out,inputs):
         extra_args=self.mnist_controls.arguments(action,out,inputs,device) if self.kind=="mnist" else ()
+        if "network_design" in cfg:
+            # Finalize discarded Tk dialog variables on the UI thread before starting workers.
+            gc.collect()
         self.stop_event.clear()
         self.status.set("Проверка модели…" if action=="validate" else "Подготовка расчёта…")
         self.job=threading.Thread(target=self.execute,args=(action,cfg,backend,device,out,inputs,extra_args),daemon=True)

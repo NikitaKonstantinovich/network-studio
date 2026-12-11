@@ -89,6 +89,11 @@ class Reference:
         self.info = {"backend": "cpu", "engine": "numpy " + np.__version__, "gpu": None,
                      "precision": "float64", "integration": "fixed grid, exponential leak + jumps, dt=1 ms"}
 
+    apply_update = staticmethod(updates)
+
+    def percentile(self, weights, rule):
+        return q98(weights) if rule == "astdp" else 0.
+
     def present(self, spikes, weights, theta, mask, rule):
         n = len(theta)
         voltage = np.full(n, -65.0)
@@ -98,7 +103,7 @@ class Reference:
         counts = np.zeros(n, np.int32)
         astro = self.feedback.start(n) if rule == "calcium" else None
         current = np.zeros(n)
-        percentile = q98(weights) if rule == "astdp" else 0.
+        percentile = self.percentile(weights, rule)
         for frame, pre in enumerate(spikes):
             # Presynaptic input and inhibition reach targets one grid bin after emission.
             can_fire = refractory == 0
@@ -116,7 +121,7 @@ class Reference:
             xpost *= TRACE_DECAY
             if rule:
                 gain = self.feedback.step(astro, post, frame) if astro is not None else None
-                updates(weights, mask, pre, post, xpre, xpost, rule, percentile, gain)
+                self.apply_update(weights, mask, pre, post, xpre, xpost, rule, percentile, gain)
             xpre[pre] = 1
             xpost[post] = 1
         return counts

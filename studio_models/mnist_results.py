@@ -24,11 +24,24 @@ def repeat_graph(normalized, branches):
     return graph([(RULES.get(name, name), zero + points) for name, points in branches.items() if points])
 
 
+def rule_descriptions(config):
+    design = config.get("network_design")
+    if not design:
+        return []
+    descriptions = []
+    for r in design["rules"]:
+        gain = f"(w/Q98)^{r['power']:g}" if r["power"] else "1"
+        descriptions.append(f"{RULES[r['role']]} · {r['id']} на {r['projection']} · "
+                            f"Δw(pre) = −{r['eta_pre']:g} × xpost · Δw(post) = {r['eta_post']:g} × xpre × {gain}")
+    return descriptions
+
+
 def completed(summary):
     base = summary["baseline_percent"]
     norm = summary["normalized"]["mean_percent"]
     lines = [f"Выходов {summary['config']['outputs']} · завершено повторов {len(summary['repeats'])}",
              f"Исходная точность {base:.2f}% · после повреждения {summary['faulty']['mean_percent']:.2f}% · после нормировки {norm:.2f}%"]
+    lines.extend(rule_descriptions(summary["config"]))
     curves = {}
     points = {k: [(p["images"], p["mean_percent"]) for p in rows] for k, rows in summary["equal_budget"].items()}
     curves[MEAN] = repeat_graph(norm, points)
@@ -166,5 +179,7 @@ def comparison(directories):
     for cfg, directory in sorted(zip(configs, directories), key=lambda x: x[0]["outputs"]):
         if not (directory / "summary.json").is_file():
             raise ValueError(f"Для сравнения нужен завершённый расчёт в {directory}")
-        runs.append(full_report.snapshot(directory, cfg["outputs"]))
+        run = full_report.snapshot(directory, cfg["outputs"])
+        run["rule_descriptions"] = rule_descriptions(cfg)
+        runs.append(run)
     return runs

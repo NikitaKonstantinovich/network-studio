@@ -17,6 +17,7 @@ PRESETS = (
     ("MNIST · полный, 400 нейронов", "full.json", 400),
     ("MNIST · короткий с авторским астроцитом", "calcium.json", 225),
 )
+DATASETS = {"Полный MNIST": "full", "Короткий MNIST": "smoke"}
 BASELINE = {"После второй эпохи": "last_epoch", "Лучшая из двух эпох по тесту": "best_epoch_end"}
 ARCHIVES = ("train-images-idx3-ubyte.gz", "train-labels-idx1-ubyte.gz",
             "t10k-images-idx3-ubyte.gz", "t10k-labels-idx1-ubyte.gz")
@@ -52,14 +53,15 @@ class MnistControls:
         self.resume = tk.BooleanVar(self.root)
         self.interval = tk.StringVar(self.root, value="128")
         self.calcium = tk.BooleanVar(self.root, value=self.cfg.get("calcium_control", False))
-        self.astro = copy.deepcopy(self.cfg.get("astro_model") or load(HERE / "digits/calcium.json")["astro_model"])
+        self.astro = copy.deepcopy(self.cfg.get("astro_model"))
         self.values = {}
         self.astro_fields = []
         self.widgets = []
         self.frame = ttk.Frame(editor.form)
         self.frame.grid(row=0, column=0, columnspan=2, sticky="new")
         self.frame.columnconfigure(0, weight=1)
-        title = "Полный MNIST · 60 000 обучающих и 10 000 тестовых изображений" if full else "Короткий MNIST · 20 обучающих и 10 тестовых изображений"
+        authored = "network_design" in self.cfg
+        title = "Параметры опыта" if authored else ("Полный MNIST · 60 000 обучающих и 10 000 тестовых изображений" if full else "Короткий MNIST · 20 обучающих и 10 тестовых изображений")
         protocol = ttk.LabelFrame(self.frame, text=title, padding=(9, 5))
         protocol.grid(row=0, column=0, sticky="ew")
         protocol.columnconfigure(1, weight=1)
@@ -72,21 +74,34 @@ class MnistControls:
             ("Пиковая частота входов, Гц", "peak_hz", None),
             ("Seed генератора", "seed", None),
         )
+        self.dataset = None
+        if authored:
+            self.dataset = tk.StringVar(self.root, value=next((k for k,v in DATASETS.items() if v==self.cfg["preset"]), ""))
+            picker = self.entry(protocol, 0, 0, "Набор данных", self.dataset, tuple(DATASETS))
+            picker.bind("<<ComboboxSelected>>", self.pick_dataset)
+            edit = ttk.Button(protocol, text="Изменить схему…", command=lambda: editor.guard(lambda: editor.build_mnist(edit=True)))
+            edit.grid(row=0, column=2, columnspan=2, sticky="w", padx=5)
+            self.widgets.append(edit)
+        offset = int(authored)
         for i, (label, key, choices) in enumerate(fields):
             var = tk.StringVar(self.root, value=self.cfg[key])
             self.values[key] = var
-            self.entry(protocol, i // 2, 2 * (i % 2), label, var, choices)
+            row, col = offset + i // 2, 2 * (i % 2)
+            if authored and key == "outputs":
+                ttk.Label(protocol, text="Выходные нейроны (по схеме)").grid(row=row, column=col, sticky="w")
+                ttk.Label(protocol, textvariable=var).grid(row=row, column=col+1, sticky="w")
+            else:
+                self.entry(protocol, row, col, label, var, choices)
         base = self.cfg.get("baseline_selection", "last_epoch")
         self.baseline = tk.StringVar(self.root, value=next((k for k, v in BASELINE.items() if v == base), base))
-        self.entry(protocol, 3, 0, "Базовая сеть", self.baseline, tuple(BASELINE))
+        self.entry(protocol, offset+3, 0, "Базовая сеть", self.baseline, tuple(BASELINE))
         check = ttk.Checkbutton(protocol, text="Третий вариант с авторским астроцитом",
                                 variable=self.calcium, command=self.toggle_astro)
-        check.grid(row=3, column=2, columnspan=2, sticky="w", padx=5)
+        check.grid(row=offset+3, column=2, columnspan=2, sticky="w", padx=5)
         self.widgets.append(check)
         self.astro_frame = ttk.LabelFrame(self.frame, text="Обратная связь астроцита", padding=(9, 4))
         self.astro_frame.grid(row=1, column=0, sticky="ew", pady=(5, 0))
         self.astro_frame.columnconfigure(1, weight=1)
-        self.build_astro()
         self.toggle_astro()
         files = ttk.LabelFrame(self.frame, text="Данные и контрольные точки", padding=(9, 4))
         files.grid(row=2, column=0, sticky="ew", pady=5)
@@ -130,6 +145,11 @@ class MnistControls:
             box = ttk.Entry(parent, textvariable=var, width=16)
         box.grid(row=row, column=column+1, sticky="ew", padx=(0, 7), pady=2)
         self.widgets.append(box)
+        return box
+
+    def pick_dataset(self, event=None):
+        if DATASETS.get(self.dataset.get()) == "full" and not self.data.get():
+            self.data.set(str(default_data_dir()))
 
     def build_astro(self):
         for state in self.astro["states"]:
@@ -148,6 +168,10 @@ class MnistControls:
 
     def toggle_astro(self):
         if self.calcium.get():
+            if not self.astro_fields:
+                if self.astro is None:
+                    self.astro = load(HERE / "digits/calcium.json")["astro_model"]
+                self.build_astro()
             self.astro_frame.grid()
         else:
             self.astro_frame.grid_remove()
@@ -195,6 +219,11 @@ class MnistControls:
         labels = {"outputs":"Выходные нейроны", "bins":"Длительность изображения", "seed":"Seed генератора",
                   "repeats":"Повторы повреждения", "recovery_epochs":"Эпохи восстановления", "peak_hz":"Пиковая частота входов"}
         updates = {}
+        if self.dataset is not None:
+            preset = DATASETS.get(self.dataset.get())
+            if not preset:
+                raise ValueError("Выберите набор данных MNIST.")
+            updates["preset"] = preset
         for key, var in self.values.items():
             try:
                 value = float(var.get().replace(",", ".")) if key == "peak_hz" else int(var.get())

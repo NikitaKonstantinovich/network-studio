@@ -261,6 +261,8 @@ class MnistTopology(ttk.Frame):
         scroll.grid(row=3, column=1, sticky="ns")
         self.patch.configure(yscrollcommand=scroll.set)
         self.bind("<Destroy>", self.on_destroy)
+        self.design_info = ttk.Label(self, wraplength=850, justify="left")
+        self.design_info.grid(row=5, column=0, sticky="w", pady=3)
         self.reset(225)
 
     def on_destroy(self, event):
@@ -269,8 +271,16 @@ class MnistTopology(ttk.Frame):
             if self.timer is not None:
                 self.after_cancel(self.timer)
 
-    def reset(self, outputs):
+    def reset(self, outputs, design=None):
+        self.design = design
         self.outputs = int(outputs)
+        if design:
+            edges = [f"{p['id']} ({p['source']} → {p['target']})" for p in design["projections"]]
+            branches = [f"{RULES[r['role']]} — {r['id']}" for r in design["rules"]]
+            self.design_info.configure(text=" · ".join(edges) + "\n" + " · ".join(branches))
+            self.design_info.grid()
+        else:
+            self.design_info.grid_remove()
         self.neuron_box.configure(to=max(0, self.outputs-1))
         self.neuron.set("0")
         self.source.set("0")
@@ -370,7 +380,12 @@ class MnistTopology(ttk.Frame):
         c.delete("all")
         width = max(570, c.winfo_width())
         left, right = width*.14, width*.60
-        for x, label in ((left, "784 входа · 28 × 28"), (right, f"{n} нейронов LIF")):
+        labels = ("784 входа · 28 × 28", f"{n} нейронов LIF")
+        if self.design:
+            names = {p["kind"]:p["id"] for p in self.design["populations"]}
+            short = lambda s: s if len(s) <= 16 else s[:15] + "…"
+            labels = (f"{short(names['poisson_pixels'])} · 784", f"{short(names['adaptive_lif'])} · {n}")
+        for x, label in zip((left, right), labels):
             c.create_rectangle(x-77, 14, x+77, 44, fill="#ffffff", outline="#93a6b0")
             c.create_text(x, 29, text=label)
         c.create_line(left+78, 29, right-80, 29, arrow="last", fill="#26726d", width=2)

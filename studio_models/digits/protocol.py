@@ -11,6 +11,7 @@ from .data import CHECKSUMS, ROOT, application_version, digest, load_data
 from .curves import plot
 from .network import Reference, assign_labels, encode, normalize, predict, topology
 from .resume import Journal, atomic_json, atomic_npz, implementation_hash, output_lock
+from .designed import authored_rules, checkpoint_hash, DesignedReference
 
 
 def rng(seed, stream):
@@ -41,11 +42,12 @@ def stats(values):
 def run(config, output, data=None, download=False, inputs=None, *, resume=False, checkpoint_every=128):
     if type(checkpoint_every) is not int or checkpoint_every < 1:
         raise ValueError("checkpoint_every must be a positive integer")
+    recipes = authored_rules(config)
     out = Path(output).resolve()
     with output_lock(out, resume):
-        return _run(config,out,data,download,inputs,resume,checkpoint_every)
+        return _run(config,out,data,download,inputs,resume,checkpoint_every,recipes)
 
-def _run(config,out,data,download,inputs,resume,checkpoint_every):
+def _run(config,out,data,download,inputs,resume,checkpoint_every,recipes):
     identity_file = out / ".mnist-state" / "identity.json"
     previous = json.loads(identity_file.read_text(encoding="utf-8")) if resume else {}
     if resume:
@@ -92,19 +94,24 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every):
         from .genn_network import GennNetwork
         device = config.get("device", 0)
         cache = ROOT / "build/mnist-genn"
-        engine = GennNetwork(n, bins, cache, feedback, device,
-                             cuda_graph=None if config["preset"] == "full" else False)
+        if recipes is None:
+            engine = GennNetwork(n, bins, cache, feedback, device,
+                                 cuda_graph=None if config["preset"] == "full" else False)
+        else:
+            from .designed_genn import DesignedGennNetwork
+            engine = DesignedGennNetwork(n, bins, cache, recipes, feedback, device)
         frozen = FrozenEvaluation(engine, n, bins, cache, device)
         engine.info["evaluation"] = frozen.info
     else:
-        engine = Reference(n, bins, feedback=feedback)
+        engine = (Reference(n, bins, feedback=feedback) if recipes is None else
+                  DesignedReference(n, bins, recipes, feedback))
     engine_identity = {k:v for k,v in engine.info.items()
                        if k not in ("build_or_cache_check_s", "load_s", "cache_hit")}
     if "cuda_graph" in engine_identity:
         # Capture time is a measurement. Kernel identity and algorithm stay in the checkpoint.
         engine_identity["cuda_graph"] = {k:v for k,v in engine_identity["cuda_graph"].items() if k != "capture_s"}
     identity = {"format":"studio-mnist-1-image-checkpoint", "config_sha256":digest(out/"config.json"),
-                "inputs_sha256":digest(out/"inputs.npz"), "implementation":implementation_hash(),
+                "inputs_sha256":digest(out/"inputs.npz"), "implementation":checkpoint_hash(implementation_hash(), config),
                 "replay_directory":str(inputs) if inputs else None,
                 "replay_summary_sha256":digest(inputs/"summary.json") if inputs else None,
                 "dataset":CHECKSUMS if config["preset"] == "full" else digest(Path(__file__).with_name("mnist-smoke.npz")),
@@ -238,6 +245,9 @@ def _run(config,out,data,download,inputs,resume,checkpoint_every):
                "repeats": runs}
     plot(out / "recovery.svg", aligned, summary["normalized"]["mean_percent"],
          f"Восстановление MNIST · среднее по {len(runs)} повт.")
+    if "network_design" in config:
+        from .designed import compile_design
+        summary["learning_rules"] = compile_design(config)
     if frozen is not None:
         summary["frozen_evaluation"] = dict(frozen.info, memory_fallback_this_session=frozen.memory_fallback)
     atomic_json(out / "summary.json", summary)

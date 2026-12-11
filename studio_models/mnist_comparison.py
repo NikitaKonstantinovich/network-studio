@@ -36,6 +36,8 @@ def html_report(runs):
         for run in runs:
             n = run["outputs"]
             parts.append(f'<h2>{n} выходных нейронов</h2>')
+            for description in run.get("rule_descriptions", ()):
+                parts.append('<p>'+escape(description)+'</p>')
             for title, columns, rows in tables(run):
                 parts.append('<h3>'+escape(title)+'</h3><table><thead><tr>')
                 parts.extend('<th>'+escape(name)+'</th>' for name, _ in columns)
@@ -60,6 +62,8 @@ def show(parent, runs):
     for run in runs:
         frame = ttk.Frame(tabs, padding=8)
         tabs.add(frame, text=f"{run['outputs']} выходов")
+        for description in run.get("rule_descriptions", ()):
+            ttk.Label(frame, text=description, wraplength=840).pack(anchor="w")
         for title, columns, rows in tables(run):
             ttk.Label(frame, text=title).pack(anchor="w", pady=4)
             box = ttk.Frame(frame)

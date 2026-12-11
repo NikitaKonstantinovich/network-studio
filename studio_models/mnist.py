@@ -56,9 +56,14 @@ def main(argv=None):
                 or config["bins"] < 1 or not 0 < config["peak_hz"] <= 1000
                 or config["backend"] not in ("cpu","genn") or type(config["calcium_control"]) is not bool):
             raise ValueError("Invalid MNIST configuration; see digits/smoke.json")
+        if __package__:
+            from .mnist_design import compile_design
+        else:
+            from mnist_design import compile_design
+        compile_design(config)
         if a.inputs:
             previous = json.loads((a.inputs / "config.json").read_text(encoding="utf-8"))
-            if any(v != previous.get(k) for k, v in config.items() if k not in ("backend","device","astro_model","calcium_control")):
+            if any(v != previous.get(k) for k, v in config.items() if k not in ("backend","device","astro_model","calcium_control","network_design")):
                 raise ValueError("Replay configuration differs from recorded experiment")
         if config.get("baseline_selection", "last_epoch") not in ("last_epoch", "best_epoch_end"):
             raise ValueError("Unknown baseline_selection")
