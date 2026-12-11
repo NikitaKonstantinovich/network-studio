@@ -52,6 +52,6 @@ if ($LASTEXITCODE -ne 0 -or $checkedOut -ne $revision) {
 }
 & $interpreter -m pip install $source
 if ($LASTEXITCODE -ne 0) { throw 'PyGeNN installation failed.' }
-& $interpreter -c 'import pygenn; from pygenn import cuda_backend; from importlib.metadata import version; print(version("pygenn"))'
+& $interpreter -c "from pygenn import cuda_backend; from importlib.metadata import version; print(version('pygenn'))"
 if ($LASTEXITCODE -ne 0) { throw 'PyGeNN CUDA bindings could not be loaded.' }
 [IO.File]::WriteAllText((Join-Path $environment 'network-studio-ready'), $revision)
