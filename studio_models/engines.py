@@ -205,6 +205,13 @@ def build_lock(directory):
     with (directory / "build.lock").open("a+b") as lock:
         if os.name == "nt":
             import msvcrt
+            # PyGeNN initializes MSVC before entering the build lock. Re-running
+            # vcvars64 from nvcc can fail during device linking in a GUI worker.
+            if os.environ.get("VCToolsInstallDir") and shutil.which("cl.exe"):
+                flags = os.environ.get("NVCC_APPEND_FLAGS", "")
+                configured = (os.environ.get("NVCC_PREPEND_FLAGS", "") + " " + flags).split()
+                if not {"--use-local-env", "-use-local-env"}.intersection(configured):
+                    os.environ["NVCC_APPEND_FLAGS"] = (flags + " --use-local-env").strip()
             if lock.tell() == 0:
                 lock.write(b"0")
                 lock.flush()
