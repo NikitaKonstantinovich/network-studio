@@ -37,3 +37,21 @@ SOFTWARE.
 The bundled copies, including embedded helper libraries, are available in
 vendor/ at the source commit recorded in BUILD_INFO.json:
 https://github.com/NikitaKonstantinovich/network-studio
+
+Portable model runtime (build/Release/runtime)
+CPython 3.13.17 and its bundled components are distributed with their notices
+in runtime/LICENSE.txt and the Tcl/Tk license files in runtime/tcl/.
+PSF Windows distribution and release manifest:
+https://www.python.org/ftp/python/3.13.17/windows-3.13.17.json
+NumPy 2.5.5 and its bundled libraries:
+runtime/Lib/site-packages/numpy-2.5.5.dist-info/licenses/
+https://pypi.org/project/numpy/2.5.5/
+The SHA-256 values of the original Python and NumPy archives are in BUILD_INFO.json.
+
+The optional GPU installer builds GeNN 5.5.0 from its upstream source.
+https://github.com/genn-team/genn/tree/8ee7a1a934246f8345e27b6936443a085e8e522a
+The navigation example includes upstream material with its license in
+build/Release/studio_models/navigation/LICENSE-Tsybina.txt.
+The short handwritten-digit sample is derived from MNIST (Yann LeCun,
+Corinna Cortes and Christopher J. C. Burges). The full IDX download locations
+and hashes are in build/Release/studio_models/digits/data.py.

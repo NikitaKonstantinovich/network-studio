@@ -5,10 +5,11 @@ $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
 $environment = Join-Path $repository 'build\genn-env'
 $interpreter = Join-Path $environment 'Scripts\python.exe'
-if (-not (Test-Path (Join-Path $env:CUDA_PATH 'bin\nvcc.exe'))) {
+if (-not $env:CUDA_PATH -or -not (Test-Path (Join-Path $env:CUDA_PATH 'bin\nvcc.exe'))) {
     throw 'Install the NVIDIA CUDA toolkit and set CUDA_PATH.'
 }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Install Visual Studio Build Tools with Desktop development with C++.' }
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (-not $vs) { throw 'The x64 MSVC build tools are required.' }
 $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
@@ -24,7 +25,11 @@ $compilerPath = $toolchain | Where-Object { $_ -match '^Path=' } | Select-Object
 [Environment]::SetEnvironmentVariable('PATH', ($compilerPath -replace '^[^=]+=', ''), 'Process')
 
 if (-not (Test-Path $interpreter)) {
-    & $Python -m venv $environment
+    $venvArgs = @('-m', 'venv')
+    if (Test-Path -LiteralPath (Join-Path $repository 'runtime\python.exe')) {
+        $venvArgs += '--system-site-packages'
+    }
+    & $Python @venvArgs $environment
     if ($LASTEXITCODE -ne 0) { throw 'Unable to create the GeNN environment.' }
 }
 # Use the same tagged checkout as the validated native build.
@@ -44,3 +49,4 @@ if ($LASTEXITCODE -ne 0 -or $checkedOut -ne $revision) {
 if ($LASTEXITCODE -ne 0) { throw 'PyGeNN installation failed.' }
 & $interpreter -c 'import pygenn; from pygenn import cuda_backend; from importlib.metadata import version; print(version("pygenn"))'
 if ($LASTEXITCODE -ne 0) { throw 'PyGeNN CUDA bindings could not be loaded.' }
+[IO.File]::WriteAllText((Join-Path $environment 'network-studio-ready'), $revision)

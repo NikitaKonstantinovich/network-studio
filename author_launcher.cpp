@@ -79,7 +79,10 @@ static int launch(std::vector<std::wstring> args,bool gui) {
         DWORD length=GetEnvironmentVariableW(L"NETWORK_STUDIO_PYTHON",configured.data(),size);
         if(length>0 && length<size){configured.resize(length);python=std::move(configured);}
     }
-    if(!size && !args.empty() && args.front()==L"editor") {
+    const auto bundled=script.parent_path().parent_path()/L"runtime"/L"python.exe";
+    if(!size && fs::is_regular_file(bundled)) {
+        python=bundled.wstring();
+    } else if(!size && !args.empty() && args.front()==L"editor") {
         auto parent=script.parent_path().parent_path();
         for(int i=0;i<3 && parent!=parent.root_path();++i,parent=parent.parent_path()) {
             for(const auto& env : {parent/L"genn-env",parent/L"build"/L"genn-env"}) {

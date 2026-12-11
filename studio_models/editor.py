@@ -189,7 +189,11 @@ class Editor:
                     self.mnist_controls.sync_devices()
                 elif self.device_name.get() not in self.device_ids:
                     self.device_name.set(names[0] if names else "CUDA-устройства отсутствуют")
-                if value.get("error"):self.status.set(value["error"])
+                if value.get("error"):
+                    if not value.get("pygenn_version") and (HERE.parent/"runtime/python.exe").is_file():
+                        self.status.set("Редактор и CPU готовы. Для вычислений на NVIDIA запустите setup-gpu.cmd из папки релиза.")
+                    else:
+                        self.status.set(value["error"])
             elif kind=="progress":
                 self.status.set(value)
             elif kind=="notice":

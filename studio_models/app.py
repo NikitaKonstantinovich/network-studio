@@ -20,6 +20,13 @@ def interpreter():
     explicit = os.environ.get("NETWORK_STUDIO_ENGINE_PYTHON")
     if explicit:
         return explicit
+    bundled = HERE.parent / "runtime/python.exe"
+    if bundled.is_file():
+        env = HERE.parent / "build/genn-env"
+        worker = env / "Scripts/python.exe"
+        if worker.is_file() and (env / "network-studio-ready").is_file():
+            return str(worker)
+        return str(bundled)
     for parent in (HERE.parent, *HERE.parents[:3]):
         for env in (parent / "build/genn-env", parent / "genn-env"):
             path = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
