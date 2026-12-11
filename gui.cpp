@@ -431,6 +431,12 @@ void App::toolbar() {
         catch(const std::exception& e){status=e.what();}
         if(narrow)ImGui::CloseCurrentPopup();
     }
+    if(!narrow)inline_if_fits(button_width("Библиотека моделей…"));
+    if(ImGui::Button("Библиотека моделей…")) {
+        try{open_model_library();status="Открыта библиотека моделей.";}
+        catch(const std::exception& e){status=e.what();}
+        if(narrow)ImGui::CloseCurrentPopup();
+    }
     if(!narrow)inline_if_fits(button_width("Этапы эксперимента…"));
     if(ImGui::Button("Этапы эксперимента…")){show_stages=true;if(narrow)ImGui::CloseCurrentPopup();}
     if(!narrow)inline_if_fits(button_width("Стимуляторы…"));if(ImGui::Button("Стимуляторы…")){show_stimulators=true;if(narrow)ImGui::CloseCurrentPopup();}

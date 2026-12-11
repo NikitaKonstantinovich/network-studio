@@ -53,7 +53,8 @@ class Editor:
         bar = ttk.Frame(root, padding=8)
         bar.pack(fill="x")
         self.edit_buttons = []
-        for label, action in [("Свои уравнения MNIST…", self.edit_equations), ("Собрать сеть MNIST…", self.build_mnist), ("Открыть…", self.open_dialog),
+        for label, action in [("Свои уравнения MNIST…", self.edit_equations), ("Библиотека моделей…", self.open_library),
+                              ("Собрать сеть MNIST…", self.build_mnist), ("Открыть…", self.open_dialog),
                               ("Сохранить как…", self.save_dialog),
                               ("JSON…", self.json_dialog), ("Наблюдения…", self.record_dialog), ("Проверить", self.validate)]:
             b = ttk.Button(bar, text=label, command=lambda f=action: self.guard(f))
@@ -389,6 +390,9 @@ class Editor:
         self.set_curves({})
         self.display("", select=False)
 
+    def open_library(self):
+        return self.edit_equations().open_library()
+
     def edit_equations(self):
         from equation_editor import EquationEditor
         existing = self.config.get("equation_models")
@@ -417,7 +421,18 @@ class Editor:
             self.path = Path("mnist-equations.nsmnist")
             self.root.title("Свои уравнения MNIST · Network Studio")
             self.status.set("Три модели подключены. Выберите набор данных, число выходов и папку результата.")
-        return EquationEditor(self.root,existing,apply)
+        sheet = EquationEditor(self.root,existing,apply)
+        if self.kind=="model":
+            # The current type's derivative fields may still be open in the main editor.
+            memo = {}
+            types = copy.deepcopy(self.config["types"],memo)
+            for target,key,value,_ in self.fields:
+                if key=="rhs" and id(target) in memo:
+                    memo[id(target)][key] = value.get()
+            sheet.source_project = {"format":"studio-author-1","types":types}
+        elif existing is None and self.kind=="mnist":
+            sheet.source_project = self.config
+        return sheet
 
     def build_mnist(self, edit=False):
         from mnist_builder import open_builder
@@ -829,10 +844,13 @@ def start(args):
     p.add_argument("--config",type=Path)
     p.add_argument("--verify",type=Path)
     p.add_argument("--equations",action="store_true")
+    p.add_argument("--library",action="store_true")
     opts=p.parse_args(args)
     root=tk.Tk()
     editor=Editor(root,opts.config)
-    if opts.equations:
+    if opts.library:
+        root.after_idle(lambda:editor.guard(editor.open_library))
+    elif opts.equations:
         root.after_idle(editor.edit_equations)
     if opts.verify:
         from verify_editor import verify

@@ -70,7 +70,7 @@ struct EditorProcess {
 static int launch(std::vector<std::wstring> args,bool gui) {
     static EditorProcess editor;
     if(gui && editor.process && WaitForSingleObject(editor.process,0)==WAIT_TIMEOUT)
-        throw std::runtime_error("Закройте открытый редактор или используйте в нём кнопку «Открыть».");
+        throw std::runtime_error("Редактор уже открыт. Используйте в его окне кнопку «Библиотека моделей…», «Свои уравнения MNIST…» или «Открыть…».");
     const auto script=script_path();
     std::wstring python=L"python.exe";
     DWORD size=GetEnvironmentVariableW(L"NETWORK_STUDIO_PYTHON",nullptr,0);
@@ -123,12 +123,16 @@ void open_author_editor(const fs::path& path, bool equations) {
     if(!path.empty()){args.push_back(L"--config");args.push_back(fs::absolute(path).wstring());}
     launch(std::move(args),true);
 }
+void open_model_library() {
+    launch({L"editor",L"--library"},true);
+}
 void verify_author_editor(const fs::path& directory) {
     if(launch({L"editor",L"--verify",fs::absolute(directory).wstring()},false)!=0)
         throw std::runtime_error("Author editor verification failed; see author-error.txt.");
 }
 #else
 void open_author_editor(const fs::path&, bool) {throw std::runtime_error("Native GUI requires Windows.");}
+void open_model_library() {throw std::runtime_error("Native GUI requires Windows.");}
 #endif
 
 bool author_cli(int argc,char** argv,int& exit_code) {

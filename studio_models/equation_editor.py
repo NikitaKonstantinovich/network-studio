@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import re
+import sqlite3
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -175,7 +176,7 @@ class RowDialog:
 
 
 class ModelTab:
-    def __init__(self, owner, kind, raw):
+    def __init__(self, owner, kind, raw, *, project=True):
         self.owner,self.kind,self.raw = owner,kind,copy.deepcopy(raw)
         self.page = p = ttk.Frame(owner.book,padding=(12,8))
         owner.book.add(p,text=KINDS[kind],padding=1)
@@ -235,8 +236,11 @@ class ModelTab:
         bar = ttk.Frame(p)
         bar.grid(row=3,sticky="ew",pady=(8,0))
         ttk.Button(bar,text="Проверить модель",command=self.validate).pack(side="left")
-        ttk.Button(bar,text="Открыть модель…",command=self.open_model).pack(side="right")
-        ttk.Button(bar,text="Сохранить модель…",command=self.save_model).pack(side="right",padx=4)
+        if project:
+            ttk.Button(bar,text="Из библиотеки…",command=lambda:owner.open_library(kind)).pack(side="left",padx=(5,0))
+            ttk.Button(bar,text="В мою библиотеку…",command=self.add_personal).pack(side="left",padx=5)
+            ttk.Button(bar,text="Открыть модель…",command=self.open_model).pack(side="right")
+            ttk.Button(bar,text="Сохранить модель…",command=self.save_model).pack(side="right",padx=4)
         for key in SECTIONS:
             self.refresh(key)
 
@@ -247,9 +251,9 @@ class ModelTab:
             if key=="events":
                 values = (r["when"],caption(r.get("direction","level")),", ".join(a["name"]+" = "+a["expr"] for a in r.get("set",[])))
             elif key=="states":
-                values = (r["name"],r["unit"],r["initial"],r["rhs"])
+                values = (r["name"],r.get("unit","1"),r["initial"],r["rhs"])
             else:
-                values = (r["name"],r["unit"],r["value"])
+                values = (r["name"],r.get("unit","1"),r["value"])
             tree.insert("","end",iid=str(i),values=values)
         if self.raw[key]:
             self.empty[key].place_forget()
@@ -304,13 +308,51 @@ class ModelTab:
         self.owner.message(f"«{model['id']}» · уравнения, размерности и события проверены.")
         return model
 
+    def carry_name(self):
+        if self.kind=="neuron" and self.carry.get()!="Сбрасывать всё":
+            return self.carry.get()
+        return ""
+
+    def as_entry(self):
+        from dataclasses import replace
+        from model_library import unpack
+        return replace(unpack(self.read()),carry=self.carry_name())
+
+    def load_entry(self,entry):
+        from dataclasses import replace
+        from model_library import pack
+        self.load_rows(pack(replace(entry,carry="")))
+        if self.kind=="neuron":
+            self.carry.set(entry.carry or "Сбрасывать всё")
+
+    def add_personal(self):
+        from dataclasses import replace
+        from library_dialog import NameDialog
+        from model_library import new_name
+        if self.validate() is None:
+            return
+        entry = self.as_entry()
+        db = self.owner.get_library()
+        def accept(name):
+            saved = db.store(replace(entry,model=dict(entry.model,id=name)))
+            self.owner.message(f"«{saved.title}» сохранена в разделе «Моя библиотека».")
+        try:
+            occupied = [r.model["id"] for r in db.personal() if r.model["kind"]==self.kind]
+            name = entry.model["id"]
+            if name.casefold() in {v.casefold() for v in occupied}:
+                name = new_name(name,occupied)
+            return NameDialog(self.owner.win,"Добавить модель в библиотеку",name,accept)
+        except (OSError,ValueError,sqlite3.Error) as exc:
+            self.owner.message(str(exc),error=True)
+
     def save_model(self):
+        from model_library import pack
         model = self.validate()
         if model:
             path = filedialog.asksaveasfilename(parent=self.owner.win,defaultextension=".nsmodel",
                     filetypes=[("Модель Network Studio","*.nsmodel")],initialfile=model["id"]+".nsmodel")
             if path:
-                self.owner.file_action(lambda:save(path,model),"Модель сохранена.")
+                self.owner.file_action(lambda:save(path,pack(self.as_entry())),"Модель сохранена.")
 
     def load_rows(self,model):
         self.raw = model
@@ -324,22 +366,28 @@ class ModelTab:
         path = filedialog.askopenfilename(parent=self.owner.win,filetypes=[("Модель Network Studio","*.nsmodel")])
         if path:
             def apply():
-                model = load(path)
-                check_type(model,self.kind)
-                self.load_rows(model)
+                from model_library import check_entry, unpack
+                entry = unpack(load(path))
+                check_type(entry.model,self.kind)
+                self.load_entry(check_entry(entry))
             self.owner.file_action(apply,"Модель открыта.")
 
 
 class EquationEditor:
     def __init__(self,parent,existing,apply):
         self.apply = apply
+        self.model_library = None
+        self.source_project = None
         self.win,self.close = modal(parent,"Свои уравнения · MNIST")
         self.win.geometry(f"{min(860,parent.winfo_screenwidth()-32)}x{min(590,parent.winfo_screenheight()-90)}")
         p = ttk.Frame(self.win,padding=12)
         p.pack(fill="both",expand=True)
         p.columnconfigure(0,weight=1)
         p.rowconfigure(1,weight=1)
-        ttk.Label(p,text="Задайте три модели и подключите их к опыту MNIST.",font=("Segoe UI",12,"bold")).grid(sticky="w",pady=(0,8))
+        heading = ttk.Frame(p)
+        heading.grid(row=0,column=0,sticky="ew",pady=(0,8))
+        ttk.Label(heading,text="Уравнения эксперимента MNIST",font=("Segoe UI",12,"bold")).pack(side="left")
+        ttk.Button(heading,text="Библиотека моделей…",command=self.open_library).pack(side="right")
         self.book = ttk.Notebook(p)
         self.book.grid(row=1,column=0,sticky="nsew")
         self.carry = (existing or {}).get("carry","")
@@ -358,6 +406,26 @@ class EquationEditor:
     def message(self,msg,error=False):
         self.note_label.configure(foreground="#a12f24" if error else "#285f59")
         self.note.set(msg)
+
+    def get_library(self):
+        from model_library import Library
+        if self.model_library is None:
+            self.model_library = Library()
+        return self.model_library
+
+    def open_library(self,kind=None):
+        from library_dialog import ModelLibraryDialog
+        try:
+            return ModelLibraryDialog(self,kind=kind,db=self.get_library())
+        except (ValueError,OSError,sqlite3.Error) as exc:
+            self.message(str(exc),error=True)
+
+    def select_entry(self,entry):
+        tab = self.tabs[entry.model["kind"]]
+        tab.load_entry(entry)
+        self.book.select(tab.page)
+        tab.sections.select(0 if entry.model["states"] else 3)
+        self.message(f"Выбрана модель «{entry.model['id']}». Подключите три модели к MNIST после редактирования.")
 
     def file_action(self,fn,msg):
         try:
@@ -380,6 +448,7 @@ class EquationEditor:
 
     def manual(self):
         win,close = modal(self.win,"Ручное создание уравнений")
+        win.geometry(f"{min(995,win.winfo_screenwidth()-36)}x{min(685,win.winfo_screenheight()-90)}")
         body = tk.Text(win,wrap="word",width=88,height=26,padx=12,pady=8)
         scroll = ttk.Scrollbar(win,orient="vertical",command=body.yview)
         scroll.pack(side="right",fill="y")
@@ -395,6 +464,8 @@ class EquationEditor:
             figure = re.fullmatch(r"!\[[^\]]+\]\(([\w-]+\.png)\)",line)
             if figure:
                 photo = tk.PhotoImage(master=win,file=str(HERE/"digits"/figure[1]))
+                if photo.width()>win.winfo_screenwidth()-92:
+                    photo = photo.subsample(2)
                 body.figures.append(photo)
                 body.image_create("end",image=photo)
                 body.insert("end","\n")

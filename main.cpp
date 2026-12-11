@@ -111,7 +111,8 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
     std::wstring compute_threads_option=L"1",benchmark_until_option;
     std::filesystem::path smoke,benchmark,runner_close,config_path,checkpoint_path,workspace_path,results_path;int smoke_preset=0;bool animat_smoke=false,weights_smoke=false,analysis_smoke=false,archive_smoke=false;bool smoke_wizard=false,viewport_smoke=false,plot_demo=false,field_smoke=false,experiment_smoke=false,stimulator_smoke=false;
     std::filesystem::path author_smoke;
-    bool layout_smoke=false,results_smoke=false;
+    bool layout_smoke=false,results_smoke=false,explicit_preset=false;
+    std::wstring inspect_model;
     std::vector<std::filesystem::path> weight_smoke_inputs;
     for(int i=1;i<argc;++i) {
         if(std::wstring(args[i])==L"--smoke"&&i+1<argc)smoke=args[++i];
@@ -135,7 +136,8 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
         else if(std::wstring(args[i])==L"--viewport-smoke"&&i+1<argc){smoke=args[++i];viewport_smoke=true;}
         else if(std::wstring(args[i])==L"--workspace"&&i+1<argc)workspace_path=args[++i];
         else if(std::wstring(args[i])==L"--plot-demo")plot_demo=true;
-        else if(std::wstring(args[i])==L"--preset"&&i+1<argc)smoke_preset=_wtoi(args[++i]);
+        else if(std::wstring(args[i])==L"--inspect-model"&&i+1<argc)inspect_model=args[++i];
+        else if(std::wstring(args[i])==L"--preset"&&i+1<argc){smoke_preset=_wtoi(args[++i]);explicit_preset=true;}
         else if(std::wstring(args[i])==L"--smoke-wizard")smoke_wizard=true;
         else if(std::wstring(args[i])==L"--resume"&&i+1<argc)checkpoint_path=args[++i];
         else config_path=args[i];
@@ -210,6 +212,17 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR,int) {
         }
         // A command-line configuration must fail explicitly rather than silently
         // running the default experiment when reading the requested file fails.
+        if(explicit_preset && smoke.empty() && config_path.empty() && checkpoint_path.empty()) {
+            if(smoke_preset<0 || smoke_preset>7)throw std::runtime_error("Preset must be 0..7.");
+            app.replace(studio::preset(smoke_preset));
+            if(!inspect_model.empty()) {
+                if(inspect_model==L"neuron")app.selected_kind=0;
+                else if(inspect_model==L"astrocyte")app.selected_kind=1;
+                else if(inspect_model==L"synapse")app.selected_kind=2;
+                else throw std::runtime_error("Unknown model kind.");
+                app.selected_index=0;
+            }
+        }
         if(!config_path.empty()) {
             if(studio::is_author_document(config_path))studio::open_author_editor(config_path);
             else app.replace(studio::load_config(config_path));
